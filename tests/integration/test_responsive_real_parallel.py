@@ -28,6 +28,8 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
     from multiprocessing.managers import SyncManager
 
+    from fixtures.integration_builds import BuiltProjects
+
 _TESTS_DIR: Final = str(Path(__file__).resolve().parents[1])
 
 #: Marker prefixes the real pipeline uses for in-flight publication files.
@@ -99,9 +101,16 @@ def _decode_all(published: dict[str, bytes]) -> dict[str, int]:
     return widths
 
 
-@pytest.mark.parametrize("builder", ["html", "dirhtml"])
-def test_real_parallel_build_matches_serial(tmp_path: Path, builder: str) -> None:
-    serial = create_project(tmp_path / f"serial-{builder}", builder=builder)
+@pytest.mark.parametrize(
+    "builder",
+    [
+        # Reuse the uninstrumented HTML build from test_consumer_html_marks_every_site.
+        pytest.param("html", marks=pytest.mark.xdist_group("integration-real-cli-photo")),
+        "dirhtml",
+    ],
+)
+def test_real_parallel_build_matches_serial(tmp_path: Path, built_projects: BuiltProjects, builder: str) -> None:
+    serial = built_projects.real(builder=builder)
     parallel = create_project(tmp_path / f"parallel-{builder}", builder=builder)
     generation_log = parallel.root / "generation.log"
     writer_dir = parallel.root / "writer-pids"
@@ -113,10 +122,8 @@ def test_real_parallel_build_matches_serial(tmp_path: Path, builder: str) -> Non
         main_pid=main_pid_file,
     )
 
-    first = serial.build(parallel=1)
-    assert first.returncode == 0, first.stderr + first.stdout
-    second = parallel.build(parallel=2)
-    assert second.returncode == 0, second.stderr + second.stdout
+    result = parallel.build(parallel=2)
+    assert result.returncode == 0, result.stderr + result.stdout
 
     serial_published = published_variants(serial.outdir)
     parallel_published = published_variants(parallel.outdir)

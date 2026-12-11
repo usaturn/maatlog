@@ -78,31 +78,6 @@ def test_first_visit_shows_no_new_badge(site: AcceptanceSite) -> None:
 
 
 @pytest.mark.browser
-def test_second_visit_shows_new_badge_only_for_newer_posts(site: AcceptanceSite) -> None:
-    """前回訪問以降に公開された投稿にのみ NEW バッジが付く。"""
-    result = site.build("html", theme="maatlog-default", extra_files=FIXTURE_POSTS)
-    # 前回訪問 = 2026-08-10T12:00Z（rst-post / md-post の公開日と同時刻）
-    # new-post (2026-08-12) → NEW、old-post (2026-08-01) → 非NEW
-    previous_visit = "2026-08-10T12:00:00.000Z"
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        try:
-            context = browser.new_context()
-            # add_init_script でページロード前に localStorage を設定する。
-            # これにより maatlog.js がスクリプト解析時に正しい baseline を読める。
-            context.add_init_script(f"window.localStorage.setItem('maatlog:last-visit', {previous_visit!r});")
-            page = context.new_page()
-            with serve_directory(result.outdir) as base_url:
-                page.goto(f"{base_url}{ARCHIVE_PAGE}", wait_until="load")
-                page.wait_for_timeout(300)
-
-                assert _has_new_badge(page, "new-post"), "new-post に NEW バッジがない"
-                assert not _has_new_badge(page, "old-post"), "old-post に NEW バッジがある (前回訪問より古い)"
-        finally:
-            browser.close()
-
-
-@pytest.mark.browser
 def test_new_badge_persists_across_navigation_in_same_session(site: AcceptanceSite) -> None:
     """同一セッション中にページ遷移しても NEW 状態が維持される。"""
     result = site.build("html", theme="maatlog-default", extra_files=FIXTURE_POSTS)
@@ -124,8 +99,9 @@ def test_new_badge_persists_across_navigation_in_same_session(site: AcceptanceSi
                 page.goto(f"{base_url}{ARCHIVE_PAGE}", wait_until="load")
                 page.wait_for_timeout(300)
 
-                # アーカイブで NEW を確認
-                assert _has_new_badge(page, "new-post")
+                # 前回訪問より新しい記事にだけ NEW が付く。
+                assert _has_new_badge(page, "new-post"), "new-post に NEW バッジがない"
+                assert not _has_new_badge(page, "old-post"), "old-post に NEW バッジがある (前回訪問より古い)"
 
                 # 別ページ（posts/ 配下のページ）に遷移してアーカイブに戻る
                 page.goto(f"{base_url}posts/new-post.html", wait_until="load")
