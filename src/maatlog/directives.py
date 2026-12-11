@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping, Sequence
 from pathlib import Path
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 from docutils import nodes
 from docutils.parsers.rst import directives
@@ -39,6 +39,9 @@ from .views import (
     relative_page_url_for,
     responsive_image_for,
 )
+
+if TYPE_CHECKING:
+    from .domain import MaatlogDomain
 
 logger = logging.getLogger(__name__)
 
@@ -199,8 +202,8 @@ def process_post_list_nodes(app: Sphinx, doctree: nodes.document, docname: str) 
     posts must become concrete ``nodes.reference`` via ``make_refnode`` rather
     than late ``pending_xref`` nodes that would never resolve.
     """
-    domain = app.env.get_domain("maatlog")
-    published = cast(tuple[Post, ...], domain.published_posts())  # type: ignore[attr-defined]
+    domain = cast("MaatlogDomain", app.env.get_domain("maatlog"))
+    published = domain.published_posts()
     config = MaatlogConfig.from_sphinx(app.config)
     is_html = app.builder.format == "html"
 

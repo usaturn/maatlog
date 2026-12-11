@@ -29,12 +29,7 @@ class table_wrapper_node(nodes.General, nodes.Element):
 
 def html_visit_table_wrapper(self: HTML5Translator, node: table_wrapper_node) -> None:
     # starttag は属性をアルファベット順に出力する: class → tabindex。
-    # pyright strict: docutils の starttag は **attributes を Unknown と型付けしている。
-    self.body.append(
-        self.starttag(  # type: ignore[reportUnknownMemberType]
-            node, "div", CLASS=WRAPPER_CLASS, tabindex="0"
-        )
-    )
+    self.body.append(self.starttag(node, "div", CLASS=WRAPPER_CLASS, tabindex="0"))
 
 
 def html_depart_table_wrapper(self: HTML5Translator, node: table_wrapper_node) -> None:

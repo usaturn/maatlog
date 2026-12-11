@@ -789,15 +789,18 @@ def _document_toctree_shapes(env: BuildEnvironment, docname: str) -> tuple[Toctr
     toc = env.tocs.get(docname)
     if toc is None:
         return ()
-    return tuple(
-        (
-            tuple((title or "", reference) for title, reference in node["entries"]),
-            bool(node.get("hidden", False)),
-            node.get("maxdepth"),
-            node.get("caption") or "",
-            bool(node.get("includehidden", False)),
-        )
-        for node in toc.findall(addnodes.toctree)
+    return cast(
+        tuple[ToctreeShape, ...],
+        tuple(
+            (
+                tuple((title or "", reference) for title, reference in node["entries"]),
+                bool(node.get("hidden", False)),
+                node.get("maxdepth"),
+                node.get("caption") or "",
+                bool(node.get("includehidden", False)),
+            )
+            for node in toc.findall(addnodes.toctree)
+        ),
     )
 
 
@@ -876,7 +879,7 @@ def force_home_doc_updated(app: Sphinx, env: BuildEnvironment) -> list[str]:
     for docname in domain.post_list_docnames():
         docnames[docname] = None
     current = _html_shell_fingerprint(cast(DomainIndex | None, domain.data.get("index")), env)
-    setattr(app, "_maatlog_pending_html_shell_fingerprint", current)  # noqa: B010 — dynamic attr on Sphinx, unknown to pyright
+    setattr(app, "_maatlog_pending_html_shell_fingerprint", current)  # noqa: B010 — dynamic attr on Sphinx
     previous = _load_html_shell_fingerprints(app).get(_html_shell_state_key(app))
     if current != previous:
         for docname in sorted(env.found_docs):
@@ -922,7 +925,7 @@ def finalize_generated_outputs(app: Sphinx, exception: Exception | None) -> None
                 raise
 
 
-def _visit_maattop(self: Any, node: maattop_node) -> None:  # type: ignore[type-arg]
+def _visit_maattop(self: Any, node: maattop_node) -> None:
     raise nodes.SkipNode
 
 

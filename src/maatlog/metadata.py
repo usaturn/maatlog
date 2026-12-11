@@ -583,7 +583,7 @@ def _document_title(document: nodes.document) -> str | None:
             break
     if title is None:
         return None
-    value = title.astext().strip()
+    value = cast(str, title.astext()).strip()
     return value or None
 
 

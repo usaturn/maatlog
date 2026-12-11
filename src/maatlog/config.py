@@ -216,7 +216,7 @@ def _validate_taxonomy_mapping(field: str, value: Any, diagnostics: list[Diagnos
             _invalid(diagnostics, field, item, "a non-empty display name")
             is_valid = False
         if key_is_valid and item_is_valid:
-            validated[cast(str, key)] = cast(str, item)
+            validated[key] = item
     if not is_valid:
         return None
     return MappingProxyType(validated)

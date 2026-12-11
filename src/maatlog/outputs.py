@@ -13,7 +13,7 @@ import pickle
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
-from typing import Any, Literal, cast
+from typing import Literal, cast
 
 from sphinx.application import Sphinx
 from sphinx.builders import Builder
@@ -119,7 +119,7 @@ def relative_builder_output_path(builder: Builder, pagename: str) -> str:
         builder_name = getattr(builder, "name", type(builder))
         msg = f"builder {builder_name!r} has no get_outfilename"
         raise TypeError(msg)
-    out_path = Path(cast(Any, get_outfilename(pagename)))
+    out_path = Path(get_outfilename(pagename))
     return out_path.relative_to(Path(builder.outdir)).as_posix()
 
 

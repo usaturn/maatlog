@@ -13,7 +13,7 @@ import hashlib
 import warnings
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from ._responsive_image_cache import get_or_create
 from ._responsive_image_pixels import _encode_variant, _inspect_variant, prepare_pixels
@@ -338,7 +338,7 @@ def _read_version(features: Any, name: str, present: bool) -> str:
     if not present:
         return _MISSING_CAPABILITY_VERSION
     try:
-        version = features.version(name)
+        version = cast(str | None, features.version(name))
     except Exception:
         return _UNKNOWN_VERSION
     return version if version else _UNKNOWN_VERSION

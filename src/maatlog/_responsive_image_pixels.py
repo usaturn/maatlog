@@ -11,9 +11,10 @@ classifies them at the cache/generate boundary.
 from __future__ import annotations
 
 import warnings
+from collections.abc import Iterable
 from io import BytesIO
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Final
+from typing import TYPE_CHECKING, Any, Final, cast
 
 from .image_contracts import EncoderProfile, ImageFormat, VariantRequest, scaled_height
 
@@ -43,7 +44,7 @@ def _srgb_profile_bytes() -> bytes:
 
     from PIL import ImageCms
 
-    data = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    data = bytearray(ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes())
     data[24:36] = struct.pack(">6H", 2000, 1, 1, 0, 0, 0)
     data[84:100] = bytes(16)
     return bytes(data)
@@ -86,29 +87,28 @@ def _convert_palette(
     """Convert palette image to ``RGB`` (opaque) or ``RGBA`` via LittleCMS."""
     from PIL import ImageCms, features
 
-    if not features.check_module("littlecms2"):  # pyright: ignore[reportUnknownMemberType]
+    if not features.check_module("littlecms2"):
         raise RuntimeError("littlecms2 is not available for palette conversion")
     rgba = image.convert("RGBA")
     try:
         alpha = rgba.getchannel("A")
         rgb = rgba.convert("RGB")
         try:
-            src_profile: Any  # pyright: ignore[reportUnknownVariableType]
+            src_profile: Any
             if icc is not None:
-                src_profile = ImageCms.ImageCmsProfile(BytesIO(icc))  # pyright: ignore[reportUnknownVariableType, reportUnknownMemberType]
+                src_profile = ImageCms.ImageCmsProfile(BytesIO(icc))
             else:
-                src_profile = ImageCms.createProfile(  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-                    "sRGB"
-                )
+                src_profile = ImageCms.createProfile("sRGB")
             dst_profile = ImageCms.ImageCmsProfile(BytesIO(_srgb_profile_bytes()))
             try:
-                converted = ImageCms.profileToProfile(  # pyright: ignore[reportUnknownMemberType]
+                converted = ImageCms.profileToProfile(
                     rgb,
-                    src_profile,  # pyright: ignore[reportUnknownArgumentType]
-                    dst_profile,  # pyright: ignore[reportUnknownArgumentType]
-                    renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,  # pyright: ignore[reportUnknownMemberType]
+                    src_profile,
+                    dst_profile,
+                    renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
                     outputMode="RGB",
-                    flags=0,  # pyright: ignore[reportArgumentType]
+                    # Pillow accepts integer flags at runtime but annotates them as Flags.
+                    flags=0,  # ty: ignore[invalid-argument-type]
                 )
             except ImageCms.PyCMSError as exc:
                 raise ValueError(f"palette CMS transform failed: {exc}") from exc
@@ -141,11 +141,11 @@ def _expand_gray16_trns(
     if not isinstance(transparent, int):
         return (image.copy(), icc)
     getter = getattr(image, "get_flattened_data", None) or image.getdata
-    raw_values = getter()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-    values: list[int] = [int(v) for v in raw_values]  # pyright: ignore[reportArgumentType, reportUnknownArgumentType, reportUnknownVariableType]
+    raw_values = cast(Iterable[int], getter())
+    values: list[int] = [int(v) for v in raw_values]
     pixels = [(round(value / 257), 0 if value == transparent else 255) for value in values]
     out = Image.new("LA", image.size)
-    out.putdata(pixels)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    out.putdata(pixels)
     return (out, icc)
 
 
@@ -166,11 +166,11 @@ def _expand_1bit_trns(
     if not isinstance(transparent, int):
         return (image.convert("L"), icc)
     getter = getattr(image, "get_flattened_data", None) or image.getdata
-    raw_values = getter()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
-    values: list[int] = [int(v) for v in raw_values]  # pyright: ignore[reportArgumentType, reportUnknownArgumentType, reportUnknownVariableType]
+    raw_values = cast(Iterable[int], getter())
+    values: list[int] = [int(v) for v in raw_values]
     pixels = [(value, 0 if value == transparent else 255) for value in values]
     out = Image.new("LA", image.size)
-    out.putdata(pixels)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    out.putdata(pixels)
     return (out, icc)
 
 
@@ -203,9 +203,7 @@ def _encode_variant(source_bytes: bytes, request: VariantRequest, encoder: Encod
         if pixels.size != (request.probe.width, request.probe.height):
             raise ValueError("probe dimensions changed")
         if request.width != pixels.width:
-            resized = pixels.resize(  # pyright: ignore[reportUnknownMemberType]
-                (request.width, height), Image.Resampling.LANCZOS
-            )
+            resized = pixels.resize((request.width, height), Image.Resampling.LANCZOS)
             pixels.close()
             pixels = resized
         pixels.info.clear()
