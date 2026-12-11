@@ -24,7 +24,7 @@ _verify_existing_ancestor() {
 verify_min_free_mb="${VERIFY_MIN_FREE_MB:-}"
 if [[ -z "$verify_min_free_mb" ]]; then
   case "$profile" in
-    full) verify_min_free_mb=5120 ;;
+    full|full-core|full-browser) verify_min_free_mb=5120 ;;
     *) verify_min_free_mb=2048 ;;
   esac
 fi
@@ -172,11 +172,9 @@ for required_target in src tests; do
   fi
 done
 
-# Issue #320 measured the browser suite with 1/2/4 workers. Two workers with
-# loadscope were the fastest stable candidate; four workers timed out. Keep the
-# override bounded so a host cannot accidentally turn this into `-n auto`.
+# Validate browser worker overrides before preparing dependencies.
 verify_browser_workers="${VERIFY_BROWSER_WORKERS-2}"
-if [[ "$profile" == "full" ]]; then
+if [[ "$profile" == "full" || "$profile" == "full-browser" ]]; then
   if [[ ! "$verify_browser_workers" =~ ^[0-9]+$ ]] \
     || ((10#$verify_browser_workers < 1 || 10#$verify_browser_workers > 4)); then
     printf 'ERROR: VERIFY_BROWSER_WORKERS must be an integer from 1 to 4, got: %s\n' \
@@ -187,14 +185,11 @@ if [[ "$profile" == "full" ]]; then
   printf 'browser workers: %d\n' "$verify_browser_workers"
   printf 'browser distribution: loadscope\n'
 fi
-# The Python-side static checks shared by `full`, `static` and `quick`
-# (issue #264). One definition, so adding a tool or changing the targets is a
-# single edit. Fail-fast order (issue #148): these cost seconds, so the
-# quality profiles (`full`, `static` and `quick`) run them first — `full`
-# and `quick` before pytest — so a lint or type error surfaces
-# immediately instead of after the suite. `set -e` applies inside
-# the body and every call site below is a plain command, so the first failing
-# check still aborts the whole script.
+
+# Shared by `full`, `full-core`, `static` and `quick` (issue #264). Run the
+# cheap static checks first so lint or type errors surface before pytest
+# (issue #148). Every call site is a plain command, so `set -e` still aborts
+# the script at the first failing check.
 run_python_static_checks() {
   uv run --no-sync ruff check "${quality_targets[@]}"
   uv run --no-sync ruff format --check "${quality_targets[@]}"
@@ -203,13 +198,35 @@ run_python_static_checks() {
   uv run --no-sync ty check
 }
 
-# `full` and `static` additionally run the frontend checks. `npm ci` must
-# precede `npm run check`, which needs node_modules (eslint / prettier / tsc /
-# stylelint).
+# Install dependencies before the frontend checks or the browser suite:
+# tests/acceptance/test_accessibility.py needs node_modules/axe-core/axe.min.js.
+run_node_dependencies() {
+  npm ci
+}
+
 run_static_checks() {
   run_python_static_checks
-  npm ci
+  run_node_dependencies
   npm run check
+}
+
+# Use the same group-aware scheduling as `quick` for browser-less tests.
+run_non_browser_tests() {
+  uv run --no-sync pytest -n auto --dist loadgroup -m "not browser and not distribution" -v "${pytest_targets[@]}"
+}
+
+# Issue #320: two workers with loadscope were the fastest stable choice;
+# four timed out. Keep the override bounded instead of using `-n auto`.
+run_browser_tests() {
+  uv run --no-sync pytest -n "$verify_browser_workers" --dist loadscope \
+    -m "browser and not distribution" -v "${pytest_targets[@]}"
+}
+
+# Issue #318: build the archives once and test them serially.
+run_distribution_tests() {
+  uv build --out-dir dist --clear
+  uv run --no-sync python tests/fixtures/distribution.py dist
+  uv run --no-sync pytest -m distribution --distribution-artifacts-dir "$repo_root/dist" -v "${pytest_targets[@]}"
 }
 
 # The public tree itself is a checked invariant: a tracked parent-only path
@@ -222,20 +239,20 @@ uv sync --locked --all-groups
 
 case "$profile" in
   full)
-    # `npm ci`, inside run_static_checks, must also precede pytest here:
-    # tests/acceptance/test_accessibility.py requires the installed
-    # node_modules/axe-core/axe.min.js fixture.
     run_static_checks
-    # Issue #320: keep the three marker partitions sequential. Browser-less
-    # tests use the group-aware quick-profile scheduling, browser tests use the
-    # measured bounded worker count, and distribution remains serial after its
-    # single archive build (issue #318).
-    uv run --no-sync pytest -n auto --dist loadgroup -m "not browser and not distribution" -v "${pytest_targets[@]}"
-    uv run --no-sync pytest -n "$verify_browser_workers" --dist loadscope \
-      -m "browser and not distribution" -v "${pytest_targets[@]}"
-    uv build --out-dir dist --clear
-    uv run --no-sync python tests/fixtures/distribution.py dist
-    uv run --no-sync pytest -m distribution --distribution-artifacts-dir "$repo_root/dist" -v "${pytest_targets[@]}"
+    run_non_browser_tests
+    run_browser_tests
+    run_distribution_tests
+    ;;
+  # CI-only profiles that split the work of `full` across two jobs.
+  full-core)
+    run_static_checks
+    run_non_browser_tests
+    run_distribution_tests
+    ;;
+  full-browser)
+    run_node_dependencies
+    run_browser_tests
     ;;
   static)
     # `static` and `quick` (issue #260) are the development-time profiles: they

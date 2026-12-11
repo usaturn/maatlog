@@ -12,6 +12,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections import Counter
 from pathlib import Path
 from typing import Any
 
@@ -1202,14 +1203,24 @@ def test_full_profile_parallelizes_only_non_distribution_suites(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    entries = _run_quality_profile(tmp_path, monkeypatch, "full")
-    pytest_argv = [argv for tool, _cwd, argv in entries if tool == "uv" and argv.startswith("run --no-sync pytest ")]
+    pytest_calls = {
+        profile: [
+            argv
+            for tool, _cwd, argv in _run_quality_profile(tmp_path, monkeypatch, profile)
+            if tool == "uv" and argv.startswith("run --no-sync pytest ")
+        ]
+        for profile in ("full", "full-core", "full-browser")
+    }
 
+    pytest_argv = pytest_calls["full"]
     assert len(pytest_argv) == 3
     nonbrowser_argv, browser_argv, distribution_argv = pytest_argv
     assert _worker_flags(nonbrowser_argv) == ["-n", "--dist"]
     assert _worker_flags(browser_argv) == ["-n", "--dist"]
     assert not _worker_flags(distribution_argv)
+
+    assert Counter(pytest_calls["full-core"]) == Counter([nonbrowser_argv, distribution_argv])
+    assert Counter(pytest_calls["full-browser"]) == Counter([browser_argv])
 
 
 def _collected_nodeids(marker: str | None = None) -> set[str]:

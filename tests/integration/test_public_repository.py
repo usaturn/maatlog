@@ -30,6 +30,9 @@ CHECK_SCRIPT = REPO_ROOT / "scripts" / "ci" / "check_public_tree.py"
 CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "ci.yml"
 PUBLISH_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "publish-to-pypi.yml"
 
+# The bash shell the workflows' run steps use on a GitHub-hosted runner.
+_RUNNER_BASH = ("bash", "--noprofile", "--norc", "-eo", "pipefail")
+
 APPROVED_GITLEAKS_PIN = (
     "8.30.1",
     "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb",
@@ -382,14 +385,22 @@ def test_public_workflow_permissions_are_contents_read_only() -> None:
 
 
 def test_public_full_ci_pins_node_and_prepares_chromium() -> None:
-    text = _ci_text()
-    assert "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020" in text
-    assert 'node-version-file: ".nvmrc"' in text
-    assert 'cache-dependency-path: "package-lock.json"' in text
-    assert text.count("if: matrix.profile == 'full'") >= 2
-    assert "uv sync --locked --all-groups" in text
-    assert "uv run playwright install --with-deps chromium" in text
-    assert text.index("Set up Node.js") < text.index("Install Chromium") < text.index("verify.sh")
+    body = _job_body(_ci_text(), "verify-full-part")
+    node = body.index("- name: Set up Node.js")
+    chromium = body.index("- name: Install Chromium")
+    verify = body.index('- run: ./scripts/ci/verify.sh "full-${{ matrix.part }}"')
+    assert node < chromium < verify
+
+    node_setup = body[node:chromium]
+    assert "actions/setup-node@820762786026740c76f36085b0efc47a31fe5020" in node_setup
+    assert 'node-version-file: ".nvmrc"' in node_setup
+    assert 'cache-dependency-path: "package-lock.json"' in node_setup
+    assert "if:" not in node_setup  # Both partitions need Node.
+
+    chromium_setup = body[chromium:verify]
+    assert "if: matrix.part == 'browser'" in chromium_setup
+    assert "uv sync --locked --all-groups" in chromium_setup
+    assert "uv run playwright install --with-deps chromium" in chromium_setup
 
 
 # ---- secret-scan job: base-owned ruleset and execution boundary -------------
@@ -411,8 +422,34 @@ def test_secret_scan_events_keep_verify_off_pull_request_target() -> None:
 
     # The PR event and the trusted event must each run exactly one family:
     # verify never sees pull_request_target, secret-scan never sees pull_request.
-    assert "github.event_name != 'pull_request_target'" in _job_body(text, "verify")
+    verify_event_filter = r"github\.event_name != 'pull_request_target'"
+    for job in ("verify", "verify-full-part"):
+        assert re.search(rf"(?m)^    if: {verify_event_filter}$", _job_body(text, job))
     assert "github.event_name != 'pull_request'" in _secret_scan_body()
+
+    full = _job_body(text, "verify-full")
+    assert re.search(r"(?m)^    needs: verify-full-part$", full)
+    # Evaluate the result even when a matrix job failed or was skipped.
+    assert re.search(rf"(?m)^    if: always\(\) && {verify_event_filter}$", full)
+    result_env = re.search(
+        r"(?m)^          (?P<key>[A-Z_][A-Z0-9_]*): \$\{\{ needs\.verify-full-part\.result \}\}$",
+        full,
+    )
+    run = re.search(r"(?m)^        run: \|\n(?P<script>(?:^          .*\n)+)", full)
+    assert result_env is not None
+    assert run is not None
+    script = textwrap.dedent(run["script"])
+    for result in ("success", "failure", "cancelled", "skipped", ""):
+        completed = subprocess.run(
+            _RUNNER_BASH,
+            cwd=REPO_ROOT,
+            env={"PATH": os.environ["PATH"], result_env["key"]: result},
+            input=script,
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        assert completed.returncode == (0 if result == "success" else 1), (result, completed.stderr)
 
 
 def test_secret_scan_installer_uses_approved_pin() -> None:
@@ -696,8 +733,6 @@ def test_unresolvable_range_is_a_silent_pass(tmp_path: Path) -> None:
 # ---- the workflow's own scan step against merge commits ---------------------
 
 _PR_NUMBER = "7"
-# The default ``bash`` shell a GitHub-hosted runner uses for a ``run:`` step.
-_RUNNER_BASH = ("bash", "--noprofile", "--norc", "-eo", "pipefail")
 _EVENT_VARIABLES = ("EVENT_NAME", "PR_NUMBER", "BASE_SHA", "HEAD_SHA", "PUSH_BEFORE", "PUSH_AFTER")
 _ZERO_SHA = "0" * 40
 

@@ -20,25 +20,54 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [full, minimum, latest]
+        profile: [minimum, latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
+        with:
+          python-version: "3.14"
+      - run: ./scripts/ci/verify.sh "${{ matrix.profile }}"
+
+  verify-full-part:
+    name: verify-full (${{ matrix.part }})
+    if: github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [core, browser]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@c771a70e6277c0a99b617c7a806ffedaca235ff9 # v9.0.0
         with:
           python-version: "3.14"
       - name: Set up Node.js
-        if: matrix.profile == 'full'
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: ".nvmrc"
           cache: "npm"
           cache-dependency-path: "package-lock.json"
       - name: Install Chromium
-        if: matrix.profile == 'full'
+        if: matrix.part == 'browser'
         run: |
           uv sync --locked --all-groups
           uv run playwright install --with-deps chromium
-      - run: ./scripts/ci/verify.sh "${{ matrix.profile }}"
+      - run: ./scripts/ci/verify.sh "full-${{ matrix.part }}"
+
+  verify-full:
+    name: verify (full)
+    needs: verify-full-part
+    if: always() && github.event_name != 'pull_request_target'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check full verification result
+        env:
+          VERIFY_FULL_PART_RESULT: ${{ needs.verify-full-part.result }}
+        run: |
+          if [[ "$VERIFY_FULL_PART_RESULT" != "success" ]]; then
+            printf 'Full verification partitions did not succeed: %s\n' "$VERIFY_FULL_PART_RESULT" >&2
+            exit 1
+          fi
 
   secret-scan:
     name: secret-scan
