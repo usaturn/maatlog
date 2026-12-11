@@ -867,7 +867,9 @@ def test_compatibility_profiles_skip_browser_and_node_tools(
     calls = [(tool, argv) for tool, _cwd, argv in entries]
     assert all(tool != "npm" for tool, _argv in calls)
     pytest_calls = [argv for tool, argv in calls if tool == "uv" and argv.startswith("run --no-sync pytest ")]
-    assert pytest_calls == ["run --no-sync pytest -m not browser -v tests"]
+    assert len(pytest_calls) == 1
+    (pytest_argv,) = pytest_calls
+    assert " -m not browser " in pytest_argv
 
 
 @pytest.mark.parametrize(
@@ -1180,20 +1182,20 @@ def test_quick_profile_pytest_is_parallel_with_group_aware_scheduling(
 
 
 @pytest.mark.parametrize("profile", ["minimum", "latest"])
-def test_compatibility_profiles_do_not_run_pytest_in_parallel(
+def test_compatibility_profiles_pytest_is_parallel_with_group_aware_scheduling(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     profile: str,
 ) -> None:
-    """Compatibility jobs remain serial because they were not benchmarked."""
+    """Issue #31: run compatibility tests in parallel without splitting the distribution group."""
     entries = _run_quality_profile(tmp_path, monkeypatch, profile)
     calls = [(tool, argv) for tool, _cwd, argv in entries]
     pytest_argv = [argv for tool, argv in calls if tool == "uv" and argv.startswith("run --no-sync pytest ")]
 
-    assert pytest_argv
-    for argv in pytest_argv:
-        leaked = _worker_flags(argv)
-        assert not leaked, f"the compatibility profile {profile} must not gain parallel execution: {leaked}"
+    assert len(pytest_argv) == 1
+    (parallel_argv,) = pytest_argv
+    assert "-n auto" in parallel_argv
+    assert "--dist loadgroup" in parallel_argv
 
 
 def test_full_profile_parallelizes_only_non_distribution_suites(

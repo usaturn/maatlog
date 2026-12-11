@@ -258,13 +258,16 @@ case "$profile" in
     run_python_static_checks
     uv run --no-sync pytest -n auto --dist loadgroup -m "not browser" -v "${pytest_targets[@]}"
     ;;
+  # Issue #31 benchmark candidate: run both compatibility profiles in parallel.
+  # As in `quick`, `--dist loadgroup` keeps `xdist_group("distribution")`
+  # tests on one worker.
   minimum)
     uv pip install 'Sphinx==9.1.0' 'myst-parser==5.1.0'
-    uv run --no-sync pytest -m "not browser" -v "${pytest_targets[@]}"
+    uv run --no-sync pytest -n auto --dist loadgroup -m "not browser" -v "${pytest_targets[@]}"
     ;;
   latest)
     uv pip install --upgrade Sphinx myst-parser
-    uv run --no-sync pytest -m "not browser" -v "${pytest_targets[@]}"
+    uv run --no-sync pytest -n auto --dist loadgroup -m "not browser" -v "${pytest_targets[@]}"
     ;;
   *)
     printf 'unknown verification profile: %s\n' "$profile" >&2
