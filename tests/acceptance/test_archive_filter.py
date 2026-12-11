@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -69,7 +69,7 @@ def _card_invisible(page: Page, slug: str) -> bool:
     rule, so the property can be true while the card still occupies its full
     height. Assert on the rendered box instead.
     """
-    return page.evaluate(
+    invisible = page.evaluate(
         """(slug) => {
             const card = document.querySelector(`.maatlog-post-card[data-slug="${slug}"]`);
             if (card === null) {
@@ -79,6 +79,7 @@ def _card_invisible(page: Page, slug: str) -> bool:
         }""",
         slug,
     )
+    return cast(bool, invisible)
 
 
 @pytest.mark.browser
@@ -249,12 +250,13 @@ CURATED_HOME = "# MaatLog Acceptance Blog\n\nIntro.\n\n```{maatlog:post-list}\n:
 
 
 def _curated_card_display(page: Page) -> str:
-    return page.evaluate(
+    display = page.evaluate(
         """() => {
             const card = document.querySelector('[data-maatlog-component="post-list"] .maatlog-post-card');
             return card === null ? "missing" : getComputedStyle(card).display;
         }"""
     )
+    return cast(str, display)
 
 
 @pytest.mark.browser

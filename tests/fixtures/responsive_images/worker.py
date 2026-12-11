@@ -141,7 +141,8 @@ def generate_replace_gated(
             image_replaced.set()
             proceed.wait(timeout=RENDEZVOUS_TIMEOUT)
 
-    os.replace = gated_replace
+    # This worker only intercepts cache publication, which calls os.replace with two paths.
+    os.replace = gated_replace  # ty: ignore[invalid-assignment]
     try:
         return generate_once(payload)
     finally:

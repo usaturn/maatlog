@@ -600,7 +600,7 @@ def _consumer_generator() -> FakeVariantGenerator:
 def _load_snapshot(app: Sphinx, pagename: str) -> dict[str, Any]:
     path = Path(app.outdir) / "_responsive_test" / f"{pagename}.json"
     assert path.is_file(), f"missing snapshot for {pagename}"
-    return json.loads(path.read_text(encoding="utf-8"))  # type: ignore[no-any-return]
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def _assert_reaches_file(app: Sphinx, pagename: str, url: str | None) -> None:
@@ -638,49 +638,49 @@ def test_responsive_views_cover_every_consumer(make_sphinx: SphinxFactory) -> No
 
     # Home: featured 3 + latest 1 with retargeted usages.
     home = _load_snapshot(app, "index")
-    assert [card["slug"] for card in home["featured"]] == ["p1", "p2", "p3"]  # type: ignore[union-attr]
-    assert [card["slug"] for card in home["latest"]] == ["p4"]  # type: ignore[union-attr]
-    assert [card["slug"] for card in home["posts"]] == ["p1", "p2", "p3", "p4"]  # type: ignore[union-attr]
-    for card, usage in zip(home["featured"], ("home-lead", "home-secondary", "home-secondary"), strict=True):  # type: ignore[union-attr]
-        _assert_entry_reaches(app, "index", card["responsive_image"], usage=usage)  # type: ignore[arg-type]
-        _assert_reaches_file(app, "index", card["image_url"])  # type: ignore[arg-type]
-    for card in home["latest"]:  # type: ignore[union-attr]
-        _assert_entry_reaches(app, "index", card["responsive_image"], usage="home-latest")  # type: ignore[arg-type]
+    assert [card["slug"] for card in home["featured"]] == ["p1", "p2", "p3"]
+    assert [card["slug"] for card in home["latest"]] == ["p4"]
+    assert [card["slug"] for card in home["posts"]] == ["p1", "p2", "p3", "p4"]
+    for card, usage in zip(home["featured"], ("home-lead", "home-secondary", "home-secondary"), strict=True):
+        _assert_entry_reaches(app, "index", card["responsive_image"], usage=usage)
+        _assert_reaches_file(app, "index", card["image_url"])
+    for card in home["latest"]:
+        _assert_entry_reaches(app, "index", card["responsive_image"], usage="home-latest")
 
     # Archive root pagination and tag/author/month archives use archive-card.
     for pagename in ("blog", "blog/page/2", "blog/tag/sphinx", "blog/author/alice", "blog/month/2026-07"):
         snapshot = _load_snapshot(app, pagename)
-        assert snapshot["posts"], f"no cards on {pagename}"  # type: ignore[union-attr]
-        for card in snapshot["posts"]:  # type: ignore[union-attr]
+        assert snapshot["posts"], f"no cards on {pagename}"
+        for card in snapshot["posts"]:
             if card["responsive_image"] is None:
                 assert card["image_url"] is None
                 continue
-            _assert_entry_reaches(app, pagename, card["responsive_image"], usage="archive-card")  # type: ignore[arg-type]
-            _assert_reaches_file(app, pagename, card["image_url"])  # type: ignore[arg-type]
+            _assert_entry_reaches(app, pagename, card["responsive_image"], usage="archive-card")
+            _assert_reaches_file(app, pagename, card["image_url"])
 
     # Post page: representative + top image with distinct usages.
     p1 = _load_snapshot(app, "p1")
     assert p1["post"] is not None
-    _assert_entry_reaches(app, "p1", p1["post"]["responsive_image"], usage="post-representative")  # type: ignore[union-attr,index]
-    _assert_entry_reaches(app, "p1", p1["post"]["responsive_top_image"], usage="post-top")  # type: ignore[union-attr,index]
-    _assert_reaches_file(app, "p1", p1["post"]["image_url"])  # type: ignore[union-attr,index]
-    _assert_reaches_file(app, "p1", p1["post"]["top_image_url"])  # type: ignore[union-attr,index]
-    assert p1["post"]["image_url"] != p1["post"]["responsive_image"]["src"]  # type: ignore[union-attr,index]
+    _assert_entry_reaches(app, "p1", p1["post"]["responsive_image"], usage="post-representative")
+    _assert_entry_reaches(app, "p1", p1["post"]["responsive_top_image"], usage="post-top")
+    _assert_reaches_file(app, "p1", p1["post"]["image_url"])
+    _assert_reaches_file(app, "p1", p1["post"]["top_image_url"])
+    assert p1["post"]["image_url"] != p1["post"]["responsive_image"]["src"]
 
     # MyST front matter post carries both projections as well.
     p3 = _load_snapshot(app, "p3")
-    _assert_entry_reaches(app, "p3", p3["post"]["responsive_image"], usage="post-representative")  # type: ignore[union-attr,index]
-    _assert_entry_reaches(app, "p3", p3["post"]["responsive_top_image"], usage="post-top")  # type: ignore[union-attr,index]
+    _assert_entry_reaches(app, "p3", p3["post"]["responsive_image"], usage="post-representative")
+    _assert_entry_reaches(app, "p3", p3["post"]["responsive_top_image"], usage="post-top")
 
     # No-image post projects no responsive views but keeps the page.
     p6 = _load_snapshot(app, "p6")
     assert p6["post"] is not None
-    assert p6["post"]["responsive_image"] is None  # type: ignore[union-attr,index]
-    assert p6["post"]["responsive_top_image"] is None  # type: ignore[union-attr,index]
-    assert p6["post"]["image_url"] is None  # type: ignore[union-attr,index]
+    assert p6["post"]["responsive_image"] is None
+    assert p6["post"]["responsive_top_image"] is None
+    assert p6["post"]["image_url"] is None
 
     # Neighbours of the middle post reuse archive-card.
-    neighbours = p3["navigation"]  # type: ignore[union-attr]
+    neighbours = p3["navigation"]
     assert neighbours["newer_post"]["slug"] == "p2"
     assert neighbours["older_post"]["slug"] == "p4"
     _assert_entry_reaches(app, "p3", neighbours["newer_post"]["responsive_image"], usage="archive-card")
@@ -689,7 +689,7 @@ def test_responsive_views_cover_every_consumer(make_sphinx: SphinxFactory) -> No
     # Profile featured cards reuse archive-card.
     profile_page = _load_snapshot(app, "blog/author/alice")
     assert profile_page["profile"] is not None
-    featured = profile_page["profile"]["featured"]  # type: ignore[union-attr,index]
+    featured = profile_page["profile"]["featured"]
     assert [card["slug"] for card in featured] == ["p1"]
     _assert_entry_reaches(app, "blog/author/alice", featured[0]["responsive_image"], usage="archive-card")
 
@@ -702,6 +702,6 @@ def test_responsive_views_cover_every_consumer(make_sphinx: SphinxFactory) -> No
 def test_responsive_home_keeps_explicit_featured_order(make_sphinx: SphinxFactory) -> None:
     app = _build_consumers(make_sphinx, maatlog_featured_posts=["p5", "p4"])
     home = _load_snapshot(app, "index")
-    assert [card["slug"] for card in home["featured"]] == ["p5", "p4", "p1"]  # type: ignore[union-attr]
-    for card, usage in zip(home["featured"], ("home-lead", "home-secondary", "home-secondary"), strict=True):  # type: ignore[union-attr]
-        _assert_entry_reaches(app, "index", card["responsive_image"], usage=usage)  # type: ignore[arg-type]
+    assert [card["slug"] for card in home["featured"]] == ["p5", "p4", "p1"]
+    for card, usage in zip(home["featured"], ("home-lead", "home-secondary", "home-secondary"), strict=True):
+        _assert_entry_reaches(app, "index", card["responsive_image"], usage=usage)

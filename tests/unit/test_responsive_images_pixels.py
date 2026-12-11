@@ -9,9 +9,10 @@ on interior pixels away from compression boundaries.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import replace
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fixtures.responsive_images.helpers import make_request
@@ -44,7 +45,7 @@ from maatlog.image_contracts import (
 def test_orientation_pixels(tmp_path: Path, orientation: int, rows: list[list[int]]) -> None:
     src = tmp_path / "source.png"
     im = Image.new("L", (3, 2))
-    im.putdata([1, 2, 3, 4, 5, 6])  # pyright: ignore[reportUnknownMemberType]
+    im.putdata([1, 2, 3, 4, 5, 6])
     exif = Image.Exif()
     exif[274] = orientation
     im.save(src, exif=exif)
@@ -53,8 +54,8 @@ def test_orientation_pixels(tmp_path: Path, orientation: int, rows: list[list[in
     _encode_variant(src.read_bytes(), request, DEFAULT_ENCODER_PROFILE, target)
     with Image.open(target) as result:
         assert result.size == (len(rows[0]), len(rows))
-        raw_pixels = result.getdata()  # pyright: ignore[reportUnknownMemberType]
-        flattened: list[Any] = list(raw_pixels)  # pyright: ignore[reportArgumentType, reportUnknownVariableType]
+        raw_pixels = result.getdata()
+        flattened: list[Any] = list(cast(Iterable[Any], raw_pixels))
         assert flattened == [v for row in rows for v in row]
         assert not result.getexif()
 

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from playwright.sync_api import Page, sync_playwright
@@ -23,11 +23,11 @@ GITHUB_DARK_KEYWORD = "rgb(255, 123, 114)"
 
 
 def _background(page: Page) -> str:
-    return page.evaluate("() => getComputedStyle(document.body).backgroundColor")
+    return cast(str, page.evaluate("() => getComputedStyle(document.body).backgroundColor"))
 
 
 def _keyword_colour(page: Page) -> str:
-    return page.evaluate("() => getComputedStyle(document.querySelector('.highlight .k')).color")
+    return cast(str, page.evaluate("() => getComputedStyle(document.querySelector('.highlight .k')).color"))
 
 
 @pytest.mark.browser

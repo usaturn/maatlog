@@ -23,8 +23,8 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, TypeAlias, cast
 
 import pytest
-from conftest import HtmlPage, SphinxProject, _merge_config  # pyright: ignore[reportPrivateUsage]
-from fixtures.responsive_real_build import _SOURCE_DATE_EPOCH, create_project  # pyright: ignore[reportPrivateUsage]
+from conftest import HtmlPage, SphinxProject, _merge_config
+from fixtures.responsive_real_build import _SOURCE_DATE_EPOCH, create_project
 from fixtures.responsive_real_project import project_config, project_files
 
 from maatlog.responsive_image_build import responsive_manifest
@@ -65,7 +65,7 @@ def _freeze(value: object) -> FrozenValue:
     if type(value) is list:
         return ("list", tuple(_freeze(item) for item in cast("list[object]", value)))
     if type(value) is tuple:
-        return ("tuple", tuple(_freeze(item) for item in cast("tuple[object, ...]", value)))
+        return ("tuple", tuple(_freeze(item) for item in value))
     if type(value) in (set, frozenset):
         values = cast("Set[object]", value)
         tag = "frozenset" if type(value) is frozenset else "set"

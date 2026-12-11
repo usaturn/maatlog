@@ -31,7 +31,8 @@ def test_social_metadata_view_preserves_attribute_kinds_and_order() -> None:
     assert [item.property for item in metadata.open_graph] == ["og:title", "article:tag", "article:tag"]
     assert metadata.twitter[0].name == "twitter:card"
     with pytest.raises(FrozenInstanceError):
-        metadata.json_ld = None  # type: ignore[misc]
+        # Deliberately assign to a frozen field to check runtime rejection.
+        metadata.json_ld = None  # ty: ignore[invalid-assignment]
 
 
 def test_json_ld_rejects_raw_script_markup() -> None:

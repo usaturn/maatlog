@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from conftest import ProjectFactory
@@ -202,10 +202,11 @@ def _render_summary(result: Any, summaries: list[dict[str, Any]], page_kind: str
     """author-summary.html を単体でレンダリングする。"""
     templates = result.app.builder.templates
     template = templates.environment.get_template("maatlog/components/author-summary.html")
-    return template.render(
+    html = template.render(
         maatlog={"author_summaries": summaries, "page_kind": page_kind},
         _=_passthrough_text,
     )
+    return cast(str, html)
 
 
 def _passthrough_text(text: str) -> str:

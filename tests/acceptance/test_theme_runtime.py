@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -41,7 +41,7 @@ _THROWING_PROBE = """
 
 
 def _card_count(page: Page) -> int:
-    return page.evaluate("() => document.querySelectorAll('.maatlog-post-card').length")
+    return cast(int, page.evaluate("() => document.querySelectorAll('.maatlog-post-card').length"))
 
 
 @pytest.mark.browser

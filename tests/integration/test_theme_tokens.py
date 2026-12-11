@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 import pytest
 from conftest import ProjectFactory
@@ -169,7 +170,7 @@ def _colour_literals_outside_tokens(css: str) -> list[str]:
     """トークン宣言と ``var()`` のフォールバック以外に残る色リテラル。"""
     without_fallbacks = re.sub(r"var\(\s*--[\w-]+\s*,[^)]*\)", "var()", css)
     without_tokens = re.sub(r"--[\w-]+\s*:[^;]*;", "", without_fallbacks)
-    return re.findall(r"#[0-9a-fA-F]{3,8}\b", without_tokens)
+    return cast(list[str], re.findall(r"#[0-9a-fA-F]{3,8}\b", without_tokens))
 
 
 @pytest.mark.parametrize("theme", ["maatlog-base", "maatlog-default"])

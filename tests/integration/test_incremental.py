@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from typing import cast
 
 from conftest import HtmlPage, ProjectFactory
 
@@ -22,7 +23,7 @@ def _nav_taxonomy_html(page: HtmlPage) -> tuple[str, ...]:
     inner = page.text.find("<nav", start)
     end = page.text.find("</nav>", inner if inner != -1 else start)
     assert end != -1
-    return tuple(_NAV_TAXONOMY_SECTIONS.findall(page.text[start:end]))
+    return cast(tuple[str, ...], tuple(_NAV_TAXONOMY_SECTIONS.findall(page.text[start:end])))
 
 
 def _nav_taxonomy_hrefs(page: HtmlPage) -> list[str]:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import cast
+
 import pytest
 from acceptance.server import serve_directory
 from acceptance.site import AcceptanceSite
@@ -28,7 +30,7 @@ TALL_AUTHOR_PROFILES = {
 
 
 def _box(page: Page, selector: str) -> dict[str, float] | None:
-    return page.evaluate(
+    box = page.evaluate(
         """(selector) => {
              const element = document.querySelector(selector);
              if (!element) return null;
@@ -37,6 +39,7 @@ def _box(page: Page, selector: str) -> dict[str, float] | None:
            }""",
         selector,
     )
+    return cast(dict[str, float] | None, box)
 
 
 def _toc_slack(page: Page) -> float:
@@ -45,13 +48,14 @@ def _toc_slack(page: Page) -> float:
     正の値は内容の下に残った空白を意味する。desktop の下限 ``min-height: 8rem``
     が narrow 幅へ漏れると、ここが 0 より大きくなる。
     """
-    return page.evaluate(
+    slack = page.evaluate(
         """() => {
              const toc = document.querySelector('.maatlog-toc');
              const last = toc.lastElementChild;
              return toc.getBoundingClientRect().bottom - last.getBoundingClientRect().bottom;
            }"""
     )
+    return cast(float, slack)
 
 
 @pytest.mark.browser

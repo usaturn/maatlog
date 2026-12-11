@@ -83,9 +83,14 @@ def _png_chunk_types(data: bytes) -> list[bytes]:
     return found
 
 
+def _pixel_channels(image: Image.Image, point: tuple[int, int]) -> tuple[int, ...]:
+    """Read a pixel from an image already known to be RGB or RGBA."""
+    return cast(tuple[int, ...], image.getpixel(point))
+
+
 def _rgb_at(image: Image.Image, point: tuple[int, int]) -> tuple[int, ...]:
     """RGB channel values at *point*."""
-    return tuple(int(channel) for channel in image.convert("RGB").getpixel(point)[:3])  # type: ignore[misc]
+    return tuple(int(channel) for channel in _pixel_channels(image.convert("RGB"), point)[:3])
 
 
 def _diagnostic_codes(error: pytest.ExceptionInfo[MaatlogBuildError]) -> list[str]:
@@ -204,15 +209,13 @@ def test_rgba_alpha_matches_independent_lanczos(built_projects: BuiltProjects) -
         actual_pixels = actual.copy()
     with Image.open(BytesIO(case.payload)) as source:
         source.load()
-        oracle = source.convert("RGBA").resize(  # pyright: ignore[reportUnknownMemberType]
-            actual_pixels.size, Image.Resampling.LANCZOS
-        )
+        oracle = source.convert("RGBA").resize(actual_pixels.size, Image.Resampling.LANCZOS)
     assert oracle.size == (480, 270)
     points = [(x, y) for x in (40, 240, 440) for y in (30, 135, 240)]
     for point in points:
-        actual_pixel = actual_pixels.getpixel(point)
-        oracle_pixel = oracle.getpixel(point)
-        assert all(abs(int(a) - int(o)) <= 1 for a, o in zip(actual_pixel, oracle_pixel, strict=True))  # type: ignore[misc]
+        actual_pixel = _pixel_channels(actual_pixels, point)
+        oracle_pixel = _pixel_channels(oracle, point)
+        assert all(abs(int(a) - int(o)) <= 1 for a, o in zip(actual_pixel, oracle_pixel, strict=True))
 
 
 def test_icc_png_keeps_srgb_profile(built_projects: BuiltProjects) -> None:
@@ -243,8 +246,8 @@ def test_palette_trns_becomes_rgba(built_projects: BuiltProjects) -> None:
         image.load()
         assert image.mode == "RGBA"
         # Palette index 0 (tRNS transparent) covers the left half.
-        assert image.getpixel((5, image.height // 2))[3] <= 1  # type: ignore[index]
-        assert image.getpixel((image.width - 5, image.height // 2))[3] >= 254  # type: ignore[index]
+        assert _pixel_channels(image, (5, image.height // 2))[3] <= 1
+        assert _pixel_channels(image, (image.width - 5, image.height // 2))[3] >= 254
 
 
 @pytest.mark.xdist_group("integration-real-orientation")
@@ -257,10 +260,10 @@ def test_orientation_bakes_block_positions(built_projects: BuiltProjects) -> Non
     variant = next(item for item in entry.variants if item.width == 800)
     with Image.open(_variant_path(built, variant.public_basename)) as image:
         rgb = image.convert("RGB")
-        top = rgb.getpixel((rgb.width // 2, rgb.height // 4))
-        bottom = rgb.getpixel((rgb.width // 2, rgb.height * 3 // 4))
-    assert top[0] > 150 and top[2] < 100, f"top block should be red, got {top}"  # type: ignore[index]
-    assert bottom[2] > 150 and bottom[0] < 100, f"bottom block should be blue, got {bottom}"  # type: ignore[index]
+        top = _pixel_channels(rgb, (rgb.width // 2, rgb.height // 4))
+        bottom = _pixel_channels(rgb, (rgb.width // 2, rgb.height * 3 // 4))
+    assert top[0] > 150 and top[2] < 100, f"top block should be red, got {top}"
+    assert bottom[2] > 150 and bottom[0] < 100, f"bottom block should be blue, got {bottom}"
 
 
 @pytest.mark.xdist_group("integration-real-still")

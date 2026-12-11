@@ -14,8 +14,8 @@ from maatlog.config import MaatlogConfig, TaxonomyAxis
 from maatlog.model import Post, PublicationStatus
 from maatlog.navigation import (
     PostTaxonomyLinker,
-    _axis_rows,  # pyright: ignore[reportPrivateUsage]
-    _cached_axis_rows,  # pyright: ignore[reportPrivateUsage]
+    _axis_rows,
+    _cached_axis_rows,
     neighbors,
     post_taxonomy_linker,
     taxonomy_navigation,
@@ -341,7 +341,7 @@ def test_taxonomy_navigation_computes_rows_once_per_builder(
     builder.get_relative_uri.side_effect = _source_to_target
 
     calls: list[TaxonomyAxis] = []
-    original = navigation_module._axis_rows  # pyright: ignore[reportPrivateUsage]
+    original = navigation_module._axis_rows
 
     def counting(index_arg: DomainIndex, **kwargs: Any) -> tuple[Any, ...]:
         calls.append(kwargs["axis"])

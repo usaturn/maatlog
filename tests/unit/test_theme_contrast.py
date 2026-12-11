@@ -7,6 +7,7 @@ axe / Lighthouse は「実際に描画された組み合わせ」しか見ない
 from __future__ import annotations
 
 from pathlib import Path
+from typing import cast
 
 import pytest
 
@@ -39,7 +40,7 @@ def _relative_luminance(colour: str) -> float:
         digits = "".join(digit * 2 for digit in digits)
     channels = [int(digits[index : index + 2], 16) / 255 for index in (0, 2, 4)]
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    return cast(float, 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2])
 
 
 def contrast_ratio(foreground: str, background: str) -> float:

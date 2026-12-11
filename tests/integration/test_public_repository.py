@@ -21,7 +21,7 @@ import sys
 import textwrap
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import Literal, cast
 
 import pytest
 
@@ -279,7 +279,7 @@ def _job_body(workflow: str, name: str) -> str:
         workflow,
     )
     assert match is not None, name
-    return match.group("body")
+    return cast(str, match.group("body"))
 
 
 def test_publish_workflow_triggers_and_default_permissions() -> None:

@@ -186,7 +186,8 @@ def test_author_link_is_frozen() -> None:
     link = AuthorLink(type="github", url="https://github.com/alice", label="GitHub", icon="github")
 
     with pytest.raises(ValueError):
-        link.type = "x"  # pyright: ignore[reportAttributeAccessIssue]
+        # Deliberately assign to a frozen field to check runtime validation.
+        link.type = "x"  # ty: ignore[invalid-assignment]
 
 
 FULL_PROFILE = {

@@ -176,7 +176,7 @@ class EncodeCounter:
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.calls = 0
-        real = cast(Any, responsive_backend._encode_variant)  # pyright: ignore[reportPrivateUsage]
+        real = cast(Any, responsive_backend._encode_variant)
 
         def counted(source_bytes: bytes, request: Any, encoder: Any, target: Path) -> None:
             self.calls += 1

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -46,7 +46,7 @@ FIXTURE_POSTS: dict[str, str] = {
 
 
 def _has_new_badge(page: Page, slug: str) -> bool:
-    return page.evaluate(
+    has_badge = page.evaluate(
         """(slug) => {
             const card = document.querySelector(`.maatlog-post-card[data-slug="${slug}"]`);
             if (!card) return false;
@@ -54,6 +54,7 @@ def _has_new_badge(page: Page, slug: str) -> bool:
         }""",
         slug,
     )
+    return cast(bool, has_badge)
 
 
 @pytest.mark.browser

@@ -54,7 +54,7 @@ def photo_bytes() -> bytes:
 
 def _save(image: Image.Image, format_name: str, **options: object) -> bytes:
     buffer = BytesIO()
-    image.save(buffer, format=format_name, **options)  # pyright: ignore[reportUnknownArgumentType]
+    image.save(buffer, format=format_name, **options)
     image.close()
     return buffer.getvalue()
 

@@ -10,7 +10,7 @@ loading/priority.
 from __future__ import annotations
 
 from pathlib import Path
-from typing import cast
+from typing import Literal, cast
 
 import pytest
 from acceptance.built_sites import BuiltSite, BuiltSites
@@ -38,14 +38,14 @@ def _fresh_page(
     width: int,
     height: int = 900,
     dpr: int = 1,
-    color: str = "light",
+    color: Literal["dark", "light", "no-preference", "null"] = "light",
     javascript: bool = True,
 ) -> tuple[Page, list[ResponseSample], BrowserContext]:
     """Open *start_path* in a fresh context and keep response samples."""
     context = browser.new_context(
         viewport={"width": width, "height": height},
         device_scale_factor=dpr,
-        color_scheme=color,  # type: ignore[arg-type]
+        color_scheme=color,
         java_script_enabled=javascript,
     )
     page = context.new_page()

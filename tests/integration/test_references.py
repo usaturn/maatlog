@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import cast
 
 from conftest import SphinxFactory
 from docutils import nodes
@@ -96,7 +97,7 @@ def _href_for_text(html: str, link_text: str) -> str:
             continue
         href_match = re.search(r'\bhref="([^"]+)"', attrs)
         assert href_match is not None, f"anchor for {link_text!r} has no href:\n{match.group(0)}"
-        return href_match.group(1)
+        return cast(str, href_match.group(1))
     raise AssertionError(f"link with text {link_text!r} not found in HTML:\n{html}")
 
 

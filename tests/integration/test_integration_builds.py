@@ -163,7 +163,8 @@ def test_key_distinguishes_config_shape_and_order() -> None:
     with pytest.raises(TypeError):
         make_build_key(route="inprocess", files=FILES, config={"bad": float("nan")})
     with pytest.raises(TypeError):
-        make_build_key(route="inprocess", files=FILES, config={1: "non-str-key"})  # type: ignore[arg-type]
+        # Deliberately pass a non-string key to exercise config validation.
+        make_build_key(route="inprocess", files=FILES, config={1: "non-str-key"})  # ty: ignore[invalid-argument-type]
 
 
 def test_config_rejects_non_builtin_subtypes() -> None:
@@ -202,7 +203,7 @@ def test_config_rejects_non_builtin_subtypes() -> None:
     with pytest.raises(TypeError, match="not stable"):
         make_build_key(route="inprocess", files=FILES, config={"outer": {"inner": StrAxis.CATEGORY}})
     with pytest.raises(TypeError, match="keys must be strings"):
-        make_build_key(route="inprocess", files=FILES, config={StrAxis.CATEGORY: 1})  # type: ignore[dict-item]
+        make_build_key(route="inprocess", files=FILES, config={StrAxis.CATEGORY: 1})
 
 
 def test_config_accepts_top_level_mapping() -> None:
@@ -213,7 +214,8 @@ def test_config_accepts_top_level_mapping() -> None:
 
 
 def test_config_rejects_paths_before_shared_build(tmp_path: Path) -> None:
-    class CustomPath(type(Path())):
+    # Inherit the runtime platform's concrete Path class to test subtype rejection.
+    class CustomPath(type(Path())):  # ty: ignore[unsupported-base]
         pass
 
     with pytest.raises(TypeError, match="not stable"):
@@ -271,9 +273,11 @@ def test_project_result_is_read_only_and_restores_epoch(tmp_path: Path, monkeypa
     assert not hasattr(first, "app")
     assert not hasattr(first, "build")
     with pytest.raises(TypeError):
-        first.images["bad"] = "bad"  # type: ignore[index]
+        # Deliberately mutate the read-only image map to verify runtime protection.
+        first.images["bad"] = "bad"  # ty: ignore[invalid-assignment]
     with pytest.raises(TypeError):
-        first.manifest["bad"] = "bad"  # type: ignore[index]
+        # Deliberately mutate the read-only manifest to verify runtime protection.
+        first.manifest["bad"] = "bad"  # ty: ignore[invalid-assignment]
 
 
 def test_project_restores_unset_epoch(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -337,7 +341,8 @@ def test_real_runs_cli_once(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     def counted(self: RealProject, *args: object, **kwargs: object):  # noqa: ANN202
         nonlocal calls
         calls += 1
-        return real_build(self, *args, **kwargs)  # type: ignore[arg-type]
+        # The monkeypatch counts calls and forwards the supplied build arguments unchanged.
+        return real_build(self, *args, **kwargs)  # ty: ignore[invalid-argument-type]
 
     monkeypatch.setattr(RealProject, "build", counted)
     sites = BuiltProjects(tmp_path)
@@ -357,7 +362,8 @@ def test_real_failure_is_not_cached_and_keeps_stderr(tmp_path: Path, monkeypatch
     def counted(self: RealProject, *args: object, **kwargs: object):  # noqa: ANN202
         nonlocal calls
         calls += 1
-        return real_build(self, *args, **kwargs)  # type: ignore[arg-type]
+        # The monkeypatch counts calls and forwards the supplied build arguments unchanged.
+        return real_build(self, *args, **kwargs)  # ty: ignore[invalid-argument-type]
 
     monkeypatch.setattr(RealProject, "build", counted)
     sites = BuiltProjects(tmp_path)

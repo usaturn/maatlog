@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -108,7 +108,8 @@ def open_archive(page: Page, base_url: str) -> None:
 
 def slugs(page: Page) -> list[str]:
     """一覧に並んでいるカードの data-slug を文書順で返す。"""
-    return page.evaluate("() => [...document.querySelectorAll('.maatlog-post-card')].map((card) => card.dataset.slug)")
+    data = page.evaluate("() => [...document.querySelectorAll('.maatlog-post-card')].map((card) => card.dataset.slug)")
+    return cast(list[str], data)
 
 
 def scroll_to_bottom(page: Page) -> None:
