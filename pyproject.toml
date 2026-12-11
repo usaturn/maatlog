@@ -29,7 +29,7 @@ build-backend = "uv_build"
 dev = [
     "pytest",
     "ruff",
-    "pyright",
+    "ty>=1.4.0",
     "sphinx-autobuild",
     "wabun-rst-ulint>=0.0.2",
     "playwright>=1.62.0",
@@ -50,20 +50,24 @@ markers = [
     "distribution: needs built wheel/sdist artifacts via the shared distribution_artifacts fixture (tests/fixtures/distribution.py)",
 ]
 
-[tool.pyright]
-pythonVersion = "3.14"
-typeCheckingMode = "strict"
+[tool.ty.environment]
+python-version = "3.14"
+
+[tool.ty.src]
 include = ["src", "tests"]
-# Default exclude includes **/.*, which drops every dotted path segment.
-# Keep only caches and VCS so CLI-specified dotted roots are type-checked.
-exclude = [
-    "**/node_modules",
-    "**/__pycache__",
-    "**/.venv",
-    "**/.git",
-    "**/.ruff_cache",
-    "**/.pytest_cache",
-]
+
+[tool.ty.analysis]
+# Only `# ty: ignore[<rule>]` may suppress ty diagnostics; mypy-style
+# `# type: ignore[...]` comments are not honored.
+respect-type-ignore-comments = false
+
+[tool.ty.rules]
+# Enable these otherwise disabled rules to approximate strict type checking,
+# as recommended by the ty migration guide.
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-unresolved-reference = "warn"
+unsound-return = "error"
 
 
 [tool.ruff]

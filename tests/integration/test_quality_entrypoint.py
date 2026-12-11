@@ -146,7 +146,7 @@ def test_pyproject_references_only_public_present_paths() -> None:
     data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     pytest_options = data.get("tool", {}).get("pytest", {}).get("ini_options", {})
     referenced = [*pytest_options.get("testpaths", []), *pytest_options.get("pythonpath", [])]
-    referenced.extend(data.get("tool", {}).get("pyright", {}).get("include", []))
+    referenced.extend(data.get("tool", {}).get("ty", {}).get("src", {}).get("include", []))
     for relative in referenced:
         assert (ROOT / relative).is_dir(), f"pyproject.toml references a missing path: {relative}"
 
@@ -503,7 +503,7 @@ def test_full_profile_runs_fail_fast_order_before_pytest_and_build(
     sync = calls.index(("uv", "sync --locked --all-groups"))
     ruff_check = calls.index(("uv", "run --no-sync ruff check src tests"))
     ruff_format = calls.index(("uv", "run --no-sync ruff format --check src tests"))
-    pyright = calls.index(("uv", "run --no-sync pyright src tests"))
+    ty_check = calls.index(("uv", "run --no-sync ty check"))
     npm_ci = calls.index(("npm", "ci"))
     frontend = calls.index(("npm", "run check"))
 
@@ -522,7 +522,7 @@ def test_full_profile_runs_fail_fast_order_before_pytest_and_build(
     manifest = calls.index(("uv", "run --no-sync python tests/fixtures/distribution.py dist"))
 
     assert tree_check < lock < sync
-    assert ruff_check < ruff_format < pyright < npm_ci < frontend
+    assert ruff_check < ruff_format < ty_check < npm_ci < frontend
     assert sync < ruff_check
     assert frontend < nonbrowser < browser < build < manifest < distribution
     assert sum(1 for tool, argv in calls if tool == "uv" and argv.startswith("build")) == 1
@@ -735,11 +735,11 @@ def test_static_profile_runs_static_checks_in_fail_fast_order_without_venv_chang
 
     ruff_check = calls.index(("uv", "run --no-sync ruff check src tests"))
     ruff_format = calls.index(("uv", "run --no-sync ruff format --check src tests"))
-    pyright = calls.index(("uv", "run --no-sync pyright src tests"))
+    ty_check = calls.index(("uv", "run --no-sync ty check"))
     npm_ci = calls.index(("npm", "ci"))
     frontend = calls.index(("npm", "run check"))
 
-    assert ruff_check < ruff_format < pyright < npm_ci < frontend
+    assert ruff_check < ruff_format < ty_check < npm_ci < frontend
     assert not any(argv.startswith("run --no-sync pytest ") for _tool, argv in calls)
     assert not [argv for tool, argv in calls if tool == "uvx"]
     assert _uv_pip_install_calls(calls) == []
@@ -759,7 +759,7 @@ def test_quick_profile_adds_browser_less_pytest_after_static_checks(
 
     ruff_check = calls.index(("uv", "run --no-sync ruff check src tests"))
     ruff_format = calls.index(("uv", "run --no-sync ruff format --check src tests"))
-    pyright = calls.index(("uv", "run --no-sync pyright src tests"))
+    ty_check = calls.index(("uv", "run --no-sync ty check"))
     pytest_calls = [
         index for index, (tool, argv) in enumerate(calls) if tool == "uv" and argv.startswith("run --no-sync pytest ")
     ]
@@ -770,7 +770,7 @@ def test_quick_profile_adds_browser_less_pytest_after_static_checks(
         "uv",
         "run --no-sync pytest -n auto --dist loadgroup -m not browser -v tests",
     )
-    assert ruff_check < ruff_format < pyright < parallel_call
+    assert ruff_check < ruff_format < ty_check < parallel_call
     assert not any(tool == "npm" for tool, _argv in calls)
     assert not [argv for tool, argv in calls if tool == "uvx"]
     assert _uv_pip_install_calls(calls) == []
@@ -806,7 +806,7 @@ SETUP_CALLS = [
 PYTHON_STATIC_CHECK_CALLS = (
     ("uv", "run --no-sync ruff check src tests"),
     ("uv", "run --no-sync ruff format --check src tests"),
-    ("uv", "run --no-sync pyright src tests"),
+    ("uv", "run --no-sync ty check"),
 )
 
 STATIC_CHECK_CALLS = (
@@ -824,7 +824,7 @@ def _calls_through_static_checks(
     """Return every call up to and including the last static check.
 
     The static checks are contiguous; `full` and `static` end them with
-    `npm run check`, `quick` (issue #360) ends them with pyright.
+    `npm run check`, `quick` (issue #360) ends them with `ty check`.
     """
     calls = [(tool, argv) for tool, _cwd, argv in entries]
     last = ("npm", "run check") if frontend else PYTHON_STATIC_CHECK_CALLS[-1]
