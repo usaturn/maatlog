@@ -155,27 +155,6 @@ def test_archive_next_page_is_prefetched(site: AcceptanceSite) -> None:
 
 
 @pytest.mark.browser
-def test_hover_or_focus_prefetches_an_internal_link(site: AcceptanceSite) -> None:
-    result = site.build("html", theme="maatlog-default")
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        try:
-            page = browser.new_context().new_page()
-            with serve_directory(result.outdir) as base_url:
-                page.goto(f"{base_url}{POST_PAGE}", wait_until="load")
-                guide = absolute_href(page, f'a[href$="{GUIDE_PAGE}"]')
-                assert guide is not None
-
-                before = prefetch_hrefs(page)
-                assert guide not in before
-
-                page.locator(f'a[href$="{GUIDE_PAGE}"]').first.hover()
-                wait_for_prefetch(page, guide)
-        finally:
-            browser.close()
-
-
-@pytest.mark.browser
 def test_external_links_are_not_prefetched(site: AcceptanceSite) -> None:
     result = site.build(
         "html",
@@ -213,6 +192,7 @@ def test_external_links_are_not_prefetched(site: AcceptanceSite) -> None:
 
 @pytest.mark.browser
 def test_the_same_url_is_never_prefetched_twice(site: AcceptanceSite) -> None:
+    """Hover prefetches a new URL once; focusing the same link does not repeat it."""
     result = site.build("html", theme="maatlog-default")
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -223,6 +203,7 @@ def test_the_same_url_is_never_prefetched_twice(site: AcceptanceSite) -> None:
                 guide = absolute_href(page, f'a[href$="{GUIDE_PAGE}"]')
                 assert guide is not None
 
+                assert guide not in prefetch_hrefs(page)
                 locator = page.locator(f'a[href$="{GUIDE_PAGE}"]').first
                 locator.hover()
                 wait_for_prefetch(page, guide)

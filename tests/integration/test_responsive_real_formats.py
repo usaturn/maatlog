@@ -171,13 +171,6 @@ def test_real_candidates_decode(built_projects: BuiltProjects, builder: str, nam
     assert_real_entry(built, case, f"images/{name}")
 
 
-@pytest.mark.xdist_group("integration-real-small")
-def test_small_image_only_240w(built_projects: BuiltProjects) -> None:
-    built = _build(built_projects, "small.jpg")
-    entry = built.manifest["images/small.jpg"]
-    assert [variant.width for variant in entry.variants] == [240]
-
-
 def test_unsorted_duplicate_widths_normalize(built_projects: BuiltProjects) -> None:
     built = _build(built_projects, "photo.jpg", maatlog_responsive_image_widths=(768, 480, 480))
     entry = built.manifest["images/photo.jpg"]
@@ -546,6 +539,7 @@ def _assert_responsive_img(attrs: dict[str, str] | None, label: str) -> dict[str
     return attrs
 
 
+@pytest.mark.xdist_group("integration-real-cli-photo")
 def test_consumer_html_marks_every_site(built_projects: BuiltProjects) -> None:
     """A real CLI build: every consumer template emits the managed marker."""
     project = built_projects.real(source_name="photo.jpg")

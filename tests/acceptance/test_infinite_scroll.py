@@ -238,27 +238,8 @@ def test_the_next_page_is_appended_near_the_end_of_the_list(site: AcceptanceSite
 
 
 @pytest.mark.browser
-def test_cards_are_never_appended_twice(site: AcceptanceSite) -> None:
-    result = build_paginated_site(site)
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        try:
-            page = browser.new_context().new_page()
-            with serve_directory(result.outdir) as base_url:
-                open_archive(page, base_url)
-                for _ in range(8):
-                    scroll_to_bottom(page)
-                    page.wait_for_timeout(150)
-                loaded = slugs(page)
-
-            assert loaded == sorted(set(loaded), key=loaded.index)
-            assert len(loaded) == len(set(loaded))
-        finally:
-            browser.close()
-
-
-@pytest.mark.browser
 def test_loading_stops_on_the_last_page(site: AcceptanceSite) -> None:
+    """Repeated scrolling never duplicates cards and stops on the last page."""
     result = build_paginated_site(site)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -266,9 +247,12 @@ def test_loading_stops_on_the_last_page(site: AcceptanceSite) -> None:
             page = browser.new_context().new_page()
             with serve_directory(result.outdir) as base_url:
                 open_archive(page, base_url)
-                for _ in range(10):
+                for attempt in range(1, 11):
                     scroll_to_bottom(page)
                     page.wait_for_timeout(150)
+                    if attempt == 8:
+                        loaded = slugs(page)
+                        assert len(loaded) == len(set(loaded))
 
                 # 7 ページぶんすべてが 1 枚の一覧に並び、sentinel は役目を終えて消える。
                 assert len(slugs(page)) == 7
