@@ -88,8 +88,8 @@ select = [
     "W"  # warning
 ]
 # Type-annotation rules recommended by the ty migration guide. ANN401 (explicit
-# Any) stays off: Pyright strict allowed explicit Any, and Sphinx/docutils
-# objects are annotated as Any throughout.
+# Any) stays off: the previous strict type checking setup allowed explicit Any,
+# and Sphinx/docutils objects are annotated as Any throughout.
 extend-select = ["ANN", "PYI"]
 ignore = ["ANN401"]
 fixable = ["ALL"]
