@@ -16,7 +16,8 @@ from __future__ import annotations
 import hashlib
 import math
 import shutil
-from collections.abc import Callable, Mapping, Sequence, Set
+from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Set as AbstractSet
 from dataclasses import dataclass
 from pathlib import Path
 from types import MappingProxyType
@@ -67,7 +68,7 @@ def _freeze(value: object) -> FrozenValue:
     if type(value) is tuple:
         return ("tuple", tuple(_freeze(item) for item in value))
     if type(value) in (set, frozenset):
-        values = cast("Set[object]", value)
+        values = cast("AbstractSet[object]", value)
         tag = "frozenset" if type(value) is frozenset else "set"
         return (tag, tuple(sorted((_freeze(item) for item in values), key=repr)))
     msg = f"build config value is not stable: {value!r}"

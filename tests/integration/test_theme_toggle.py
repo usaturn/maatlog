@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 import pytest
-from conftest import ProjectFactory
+from conftest import HtmlPage, ProjectFactory
 
 TOGGLE_PROJECT = {
     "about.rst": "About\n=====\n\nA plain page.\n",
 }
 
 
-def _page(make_project: ProjectFactory, theme: str):
+def _page(make_project: ProjectFactory, theme: str) -> HtmlPage:
     return make_project(files=TOGGLE_PROJECT, theme=theme).build().html("about.html")
 
 

@@ -11,7 +11,7 @@ from maatlog.errors import (
 )
 
 
-def test_build_error_sorts_diagnostics_by_source_line_and_code():
+def test_build_error_sorts_diagnostics_by_source_line_and_code() -> None:
     error = MaatlogBuildError(
         [
             Diagnostic(code="z", message="last", source="a", line=2),
@@ -23,7 +23,7 @@ def test_build_error_sorts_diagnostics_by_source_line_and_code():
     assert [item.code for item in error.diagnostics] == ["b", "a", "z"]
 
 
-def test_diagnostic_is_a_frozen_pydantic_model():
+def test_diagnostic_is_a_frozen_pydantic_model() -> None:
     diagnostic = Diagnostic(code="code", message="message")
 
     assert isinstance(diagnostic, BaseModel)
@@ -32,7 +32,7 @@ def test_diagnostic_is_a_frozen_pydantic_model():
         setattr(diagnostic, field_name, "changed")
 
 
-def test_diagnostic_forbids_extra_fields():
+def test_diagnostic_forbids_extra_fields() -> None:
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         Diagnostic.model_validate({"code": "code", "message": "message", "unexpected": True})
 

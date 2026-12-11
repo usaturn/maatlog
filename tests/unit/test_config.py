@@ -10,7 +10,7 @@ from maatlog.config import CONFIG_VALUES, MaatlogConfig
 from maatlog.errors import MaatlogBuildError
 
 
-def test_config_defaults():
+def test_config_defaults() -> None:
     config = MaatlogConfig.from_values({})
 
     assert config.timezone.key == "UTC"
@@ -21,7 +21,7 @@ def test_config_defaults():
     assert config.feed_limit == 20
 
 
-def test_invalid_values_are_aggregated():
+def test_invalid_values_are_aggregated() -> None:
     with pytest.raises(MaatlogBuildError) as error:
         MaatlogConfig.from_values(
             {
@@ -36,13 +36,13 @@ def test_invalid_values_are_aggregated():
     ]
 
 
-def test_feed_taxonomies_are_stably_deduplicated():
+def test_feed_taxonomies_are_stably_deduplicated() -> None:
     config = MaatlogConfig.from_values({"maatlog_feed_taxonomies": ("tag", "tag", "month", "tag", "author")})
 
     assert config.feed_taxonomies == ("tag", "month", "author")
 
 
-def test_taxonomy_mapping_invalid_keys_and_labels_are_aggregated():
+def test_taxonomy_mapping_invalid_keys_and_labels_are_aggregated() -> None:
     with pytest.raises(MaatlogBuildError) as error:
         MaatlogConfig.from_values({"maatlog_tags": {"Invalid Key": "", "UPPER": "Label"}})
 
@@ -53,14 +53,14 @@ def test_taxonomy_mapping_invalid_keys_and_labels_are_aggregated():
     ]
 
 
-def test_archive_docname_rejects_empty_path_segments():
+def test_archive_docname_rejects_empty_path_segments() -> None:
     with pytest.raises(MaatlogBuildError) as error:
         MaatlogConfig.from_values({"maatlog_archive_docname": "blog//tag"})
 
     assert error.value.diagnostics[0].field == "maatlog_archive_docname"
 
 
-def test_config_copies_taxonomy_mappings_to_immutable_mappings():
+def test_config_copies_taxonomy_mappings_to_immutable_mappings() -> None:
     tags = {"tag": "Tag"}
 
     config = MaatlogConfig.from_values({"maatlog_tags": tags})
@@ -72,7 +72,7 @@ def test_config_copies_taxonomy_mappings_to_immutable_mappings():
         cast(MutableMapping[str, str], config.tags)["new-tag"] = "New tag"
 
 
-def test_config_is_a_frozen_pydantic_model():
+def test_config_is_a_frozen_pydantic_model() -> None:
     config = MaatlogConfig.from_values({})
 
     assert isinstance(config, BaseModel)
@@ -81,7 +81,7 @@ def test_config_is_a_frozen_pydantic_model():
         setattr(config, field_name, 20)
 
 
-def test_config_forbids_extra_fields():
+def test_config_forbids_extra_fields() -> None:
     config = MaatlogConfig.from_values({})
     values = config.model_dump()
     values["unexpected"] = True

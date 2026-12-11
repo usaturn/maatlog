@@ -87,7 +87,11 @@ select = [
     "E", # error
     "W"  # warning
 ]
-ignore = []
+# Type-annotation rules recommended by the ty migration guide. ANN401 (explicit
+# Any) stays off: Pyright strict allowed explicit Any, and Sphinx/docutils
+# objects are annotated as Any throughout.
+extend-select = ["ANN", "PYI"]
+ignore = ["ANN401"]
 fixable = ["ALL"]
 
 # 自動フォーマット設定
