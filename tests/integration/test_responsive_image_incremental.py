@@ -26,7 +26,7 @@ from fixtures.responsive_build_fixtures import (
     FILES,
     PROBE,
     RecordingGenerator,
-    _new_app,  # pyright: ignore[reportPrivateUsage]
+    _new_app,
     record_page_context,
     reopen_build,
 )

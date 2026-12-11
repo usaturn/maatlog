@@ -67,7 +67,8 @@ def test_constructor_takes_keyword_only_encoder_with_default() -> None:
 
 def test_constructor_rejects_positional_encoder() -> None:
     with pytest.raises(TypeError):
-        PillowImageVariantGenerator(DEFAULT_ENCODER_PROFILE)  # type: ignore[misc]
+        # Deliberately pass a keyword-only argument positionally to check runtime rejection.
+        PillowImageVariantGenerator(DEFAULT_ENCODER_PROFILE)  # ty: ignore[too-many-positional-arguments]
 
 
 def test_constructor_stores_encoder() -> None:

@@ -9,10 +9,11 @@ must match exactly.
 from __future__ import annotations
 
 import struct
+from collections.abc import Iterable
 from dataclasses import replace
 from io import BytesIO
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
 from fixtures.responsive_images.helpers import make_request
@@ -67,13 +68,18 @@ def _fixed_srgb() -> bytes:
 def _raw_srgb() -> bytes:
     from PIL import ImageCms
 
-    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    return ImageCms.ImageCmsProfile(ImageCms.createProfile("sRGB")).tobytes()
 
 
 def _flat_data(image: Image.Image) -> list[Any]:
     """Pixel values via the 12+ accessor with an 11.3-compatible fallback."""
     getter = getattr(image, "get_flattened_data", None) or image.getdata
-    return list(getter())  # pyright: ignore[reportArgumentType, reportUnknownMemberType, reportUnknownVariableType]
+    return list(cast(Iterable[Any], getter()))
+
+
+def _pixel_channels(image: Image.Image, point: tuple[int, int]) -> tuple[int, ...]:
+    """Read a pixel from an image already known to have multiple integer bands."""
+    return cast(tuple[int, ...], image.getpixel(point))
 
 
 # ---------------------------------------------------------------------------
@@ -87,8 +93,8 @@ def test_generated_srgb_profile_is_canonical_and_readable() -> None:
     profile = _srgb_profile_bytes()
     assert profile[24:36] == struct.pack(">6H", 2000, 1, 1, 0, 0, 0)
     assert profile[84:100] == bytes(16)
-    parsed = ImageCms.ImageCmsProfile(BytesIO(profile))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-    assert parsed.profile.xcolor_space.strip() == "RGB"  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]
+    parsed = ImageCms.ImageCmsProfile(BytesIO(profile))
+    assert parsed.profile.xcolor_space.strip() == "RGB"
 
 
 def test_srgb_profile_bytes_are_stable_across_calls() -> None:
@@ -100,7 +106,7 @@ def test_srgb_profile_bytes_are_stable_across_calls() -> None:
 def test_prepare_pixels_does_not_mutate_source() -> None:
     im = Image.new("P", (4, 2))
     im.putpalette([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255] * 64)
-    im.putdata([0, 1, 2, 3, 3, 2, 1, 0])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([0, 1, 2, 3, 3, 2, 1, 0])
     before_mode = im.mode
     before_pixels = _flat_data(im)
     before_info = dict(im.info)
@@ -170,7 +176,7 @@ def test_png_rgba_resized_alpha_matches_independent_lanczos(tmp_path: Path) -> N
         with Image.open(src) as original:
             original.load()
             rgba = original.convert("RGBA")
-            oracle_alpha = rgba.getchannel("A").resize((8, expected_h), Image.Resampling.LANCZOS)  # pyright: ignore[reportUnknownMemberType]
+            oracle_alpha = rgba.getchannel("A").resize((8, expected_h), Image.Resampling.LANCZOS)
             got_alpha = result.getchannel("A")
             for got, want in zip(_flat_data(got_alpha), _flat_data(oracle_alpha), strict=True):
                 assert isinstance(got, int) and isinstance(want, int)
@@ -202,9 +208,9 @@ def test_png_rgb_trns_becomes_rgba(tmp_path: Path) -> None:
     with Image.open(target) as result:
         result.load()
         assert result.mode == "RGBA"
-        assert result.getpixel((0, 0))[3] == 0  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-        assert result.getpixel((1, 0))[3] == 255  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-        assert result.getpixel((0, 0))[:3] == (255, 0, 0)  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        assert _pixel_channels(result, (0, 0))[3] == 0
+        assert _pixel_channels(result, (1, 0))[3] == 255
+        assert _pixel_channels(result, (0, 0))[:3] == (255, 0, 0)
 
 
 def test_png_l_trns_becomes_la(tmp_path: Path) -> None:
@@ -227,7 +233,7 @@ def test_palette_transparency_becomes_rgba(tmp_path: Path, transparency: Any) ->
     src = tmp_path / "palette.png"
     im = Image.new("P", (4, 1))
     im.putpalette([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255] * 64)
-    im.putdata([0, 1, 2, 3])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([0, 1, 2, 3])
     buf = BytesIO()
     im.save(buf, format="PNG", transparency=transparency)
     src.write_bytes(buf.getvalue())
@@ -236,15 +242,15 @@ def test_palette_transparency_becomes_rgba(tmp_path: Path, transparency: Any) ->
         result.load()
         assert result.mode == "RGBA"
         assert result.info.get("icc_profile") == _fixed_srgb()
-        pixels = [result.getpixel((x, 0)) for x in range(4)]
-        assert pixels[0][:3] == (255, 0, 0)  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        pixels = [_pixel_channels(result, (x, 0)) for x in range(4)]
+        assert pixels[0][:3] == (255, 0, 0)
         if isinstance(transparency, int):
-            assert pixels[1][3] == 0  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-            assert pixels[0][3] == 255  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+            assert pixels[1][3] == 0
+            assert pixels[0][3] == 255
         else:
-            assert pixels[0][3] == 255  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-            assert pixels[1][3] == 0  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-            assert pixels[2][3] == 128  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+            assert pixels[0][3] == 255
+            assert pixels[1][3] == 0
+            assert pixels[2][3] == 128
 
 
 # ---------------------------------------------------------------------------
@@ -328,7 +334,7 @@ def test_palette_without_icc_treated_as_srgb(tmp_path: Path) -> None:
     src = tmp_path / "p.png"
     im = Image.new("P", (8, 4))
     im.putpalette([200, 30, 30, 30, 200, 30, 30, 30, 200] * 85 + [0])
-    im.putdata([(x + y) % 3 for y in range(4) for x in range(8)])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([(x + y) % 3 for y in range(4) for x in range(8)])
     im.save(src, format="PNG")
     target = _encode_source(src, tmp_path, width=8)
     with Image.open(target) as result:
@@ -337,9 +343,9 @@ def test_palette_without_icc_treated_as_srgb(tmp_path: Path) -> None:
         out_icc = result.info.get("icc_profile")
         assert out_icc == _fixed_srgb()
         assert isinstance(out_icc, bytes)
-        parsed = ImageCms.ImageCmsProfile(BytesIO(out_icc))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-        assert parsed.profile.xcolor_space.strip() == "RGB"  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]
-        assert result.getpixel((0, 0))[:3] == (200, 30, 30)  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        parsed = ImageCms.ImageCmsProfile(BytesIO(out_icc))
+        assert parsed.profile.xcolor_space.strip() == "RGB"
+        assert _pixel_channels(result, (0, 0))[:3] == (200, 30, 30)
 
 
 def test_palette_with_icc_converted_and_relabelled_srgb(tmp_path: Path) -> None:
@@ -350,7 +356,7 @@ def test_palette_with_icc_converted_and_relabelled_srgb(tmp_path: Path) -> None:
     assert raw_icc != _fixed_srgb()
     im = Image.new("P", (8, 4))
     im.putpalette([200, 30, 30, 30, 200, 30, 30, 30, 200] * 85 + [0])
-    im.putdata([(x + y) % 3 for y in range(4) for x in range(8)])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([(x + y) % 3 for y in range(4) for x in range(8)])
     buf = BytesIO()
     im.save(buf, format="PNG", icc_profile=raw_icc)
     src.write_bytes(buf.getvalue())
@@ -363,13 +369,13 @@ def test_palette_with_icc_converted_and_relabelled_srgb(tmp_path: Path) -> None:
         with Image.open(src) as original:
             original.load()
             rgb = original.convert("RGB")
-            oracle = ImageCms.profileToProfile(  # pyright: ignore[reportUnknownMemberType]
+            oracle = ImageCms.profileToProfile(
                 rgb,
-                ImageCms.ImageCmsProfile(BytesIO(raw_icc)),  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-                ImageCms.ImageCmsProfile(BytesIO(_fixed_srgb())),  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-                renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,  # pyright: ignore[reportUnknownMemberType]
+                ImageCms.ImageCmsProfile(BytesIO(raw_icc)),
+                ImageCms.ImageCmsProfile(BytesIO(_fixed_srgb())),
+                renderingIntent=ImageCms.Intent.RELATIVE_COLORIMETRIC,
                 outputMode="RGB",
-                flags=0,  # pyright: ignore[reportArgumentType]
+                flags=cast("ImageCms.Flags", 0),
             )
             assert oracle is not None
             assert _flat_data(result) == _flat_data(oracle)
@@ -379,7 +385,7 @@ def test_palette_alpha_survives_cms_conversion(tmp_path: Path) -> None:
     src = tmp_path / "p-alpha.png"
     im = Image.new("P", (4, 1))
     im.putpalette([255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255] * 64)
-    im.putdata([0, 1, 2, 3])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([0, 1, 2, 3])
     buf = BytesIO()
     im.save(buf, format="PNG", transparency=bytes([255, 0, 128, 255]), icc_profile=_raw_srgb())
     src.write_bytes(buf.getvalue())
@@ -403,8 +409,8 @@ def test_pa_mode_prepare_pixels_direct() -> None:
         assert out.mode == "RGBA"
         assert icc == _fixed_srgb()
         assert isinstance(icc, bytes)
-        parsed = ImageCms.ImageCmsProfile(BytesIO(icc))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
-        assert parsed.profile.xcolor_space.strip() == "RGB"  # pyright: ignore[reportUnknownMemberType, reportAttributeAccessIssue]
+        parsed = ImageCms.ImageCmsProfile(BytesIO(icc))
+        assert parsed.profile.xcolor_space.strip() == "RGB"
     finally:
         out.close()
 
@@ -441,7 +447,7 @@ def test_palette_without_lcms_raises_but_rgb_saves(tmp_path: Path, monkeypatch: 
     def fake_check(name: str) -> bool:
         if name == "littlecms2":
             return False
-        return bool(real_check(name))  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+        return bool(real_check(name))
 
     monkeypatch.setattr(features, "check_module", fake_check)
     src_p = tmp_path / "p.png"
@@ -485,7 +491,7 @@ def test_1bit_becomes_l(tmp_path: Path) -> None:
 def test_1bit_trns_becomes_la_with_real_alpha(tmp_path: Path) -> None:
     src = tmp_path / "one-t.png"
     im = Image.new("1", (8, 4))
-    im.putdata([0 if x < 4 else 1 for _row in range(4) for x in range(8)])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([0 if x < 4 else 1 for _row in range(4) for x in range(8)])
     buffer = BytesIO()
     im.save(buffer, format="PNG", transparency=0)
     src.write_bytes(buffer.getvalue())
@@ -493,22 +499,22 @@ def test_1bit_trns_becomes_la_with_real_alpha(tmp_path: Path) -> None:
     with Image.open(target) as result:
         result.load()
         assert result.mode == "LA"
-        assert result.getpixel((0, 0)) == (0, 0)  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-        assert result.getpixel((7, 0)) == (255, 255)  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        assert result.getpixel((0, 0)) == (0, 0)
+        assert result.getpixel((7, 0)) == (255, 255)
     narrow = _encode_source(src, tmp_path, width=4, name="one-t-narrow.tmp")
     expected_h = scaled_height(natural_width=8, natural_height=4, target_width=4)
     with Image.open(narrow) as result:
         result.load()
         assert result.mode == "LA"
         assert result.size == (4, expected_h)
-        assert result.getpixel((0, 0))[1] == 0  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-        assert result.getpixel((3, 0))[1] == 255  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        assert _pixel_channels(result, (0, 0))[1] == 0
+        assert _pixel_channels(result, (3, 0))[1] == 255
 
 
 def test_16bit_gray_keeps_icc(tmp_path: Path) -> None:
     src = tmp_path / "gray16-icc.png"
     im = Image.new("I;16", (8, 4))
-    im.putdata([(x * 1000) % 65536 for _row in range(4) for x in range(8)])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([(x * 1000) % 65536 for _row in range(4) for x in range(8)])
     buf = BytesIO()
     im.save(buf, format="PNG", icc_profile=_fixed_srgb())
     src.write_bytes(buf.getvalue())
@@ -522,7 +528,7 @@ def test_16bit_gray_keeps_icc(tmp_path: Path) -> None:
 def test_16bit_gray_precision_kept(tmp_path: Path) -> None:
     src = tmp_path / "gray16.png"
     im = Image.new("I;16", (8, 4))
-    im.putdata([(x * 1000 + y * 5000) % 65536 for y in range(4) for x in range(8)])  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata([(x * 1000 + y * 5000) % 65536 for y in range(4) for x in range(8)])
     buf = BytesIO()
     im.save(buf, format="PNG")
     src.write_bytes(buf.getvalue())
@@ -538,7 +544,7 @@ def test_16bit_trns_quantization_and_alpha_distinction(tmp_path: Path) -> None:
     # 256 and 257 both round to 8-bit lightness 1 yet must differ in alpha.
     values = [256, 257, 1000, 2000]
     im = Image.new("I;16", (4, 1))
-    im.putdata(values)  # pyright: ignore[reportUnknownMemberType, reportUnknownArgumentType]
+    im.putdata(values)
     buf = BytesIO()
     im.save(buf, format="PNG", transparency=256)
     src.write_bytes(buf.getvalue())
@@ -548,8 +554,8 @@ def test_16bit_trns_quantization_and_alpha_distinction(tmp_path: Path) -> None:
         assert result.mode == "LA"
         assert result.getpixel((0, 0)) == (round(256 / 257), 0)
         assert result.getpixel((1, 0)) == (round(257 / 257), 255)
-        assert result.getpixel((0, 0))[0] == result.getpixel((1, 0))[0]  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
-        assert result.getpixel((0, 0))[1] != result.getpixel((1, 0))[1]  # pyright: ignore[reportIndexIssue, reportOptionalSubscript]
+        assert _pixel_channels(result, (0, 0))[0] == _pixel_channels(result, (1, 0))[0]
+        assert _pixel_channels(result, (0, 0))[1] != _pixel_channels(result, (1, 0))[1]
         assert result.getpixel((2, 0)) == (round(1000 / 257), 255)
 
 

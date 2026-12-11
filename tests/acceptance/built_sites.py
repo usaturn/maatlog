@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import shutil
-from collections.abc import Callable, Mapping, Set
+from collections.abc import Callable, Mapping
+from collections.abc import Set as AbstractSet
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeAlias, cast
+from typing import Self, TypeAlias, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -43,8 +44,8 @@ def _freeze(value: object) -> FrozenValue:
     if isinstance(value, (list, tuple)):
         sequence = cast("list[object] | tuple[object, ...]", value)
         return ("seq", tuple(_freeze(item) for item in sequence))
-    if isinstance(value, Set):
-        values = cast("Set[object]", value)
+    if isinstance(value, AbstractSet):
+        values = cast("AbstractSet[object]", value)
         return ("set", tuple(sorted((_freeze(item) for item in values), key=repr)))
     msg = f"site config value is not stable: {value!r}"
     raise TypeError(msg)
@@ -116,7 +117,7 @@ class BuiltSites:
         self._next_site = 1
         self._closed = False
 
-    def __enter__(self) -> BuiltSites:
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *exc_info: object) -> None:

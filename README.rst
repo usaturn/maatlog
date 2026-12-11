@@ -154,12 +154,12 @@ Verification profiles
 profiles differ in what they cover, not only in how long they take:
 
 ``static``
-    The static checks: ``ruff check``, ``ruff format --check``, ``pyright``, and
+    The static checks: ``ruff check``, ``ruff format --check``, ``ty check``, and
     the frontend checks (``npm ci`` and ``npm run check``).
 
 ``quick``
     The Python static checks (``ruff check``, ``ruff format --check`` and
-    ``pyright``; the frontend ``npm`` pair runs only in ``static`` and
+    ``ty check``; the frontend ``npm`` pair runs only in ``static`` and
     ``full``), then a single parallel run covering every non-browser test
     (``pytest -n auto --dist loadgroup -m "not browser"``). The distribution
     tests share that run: ``xdist_group`` keeps them on one worker, whose

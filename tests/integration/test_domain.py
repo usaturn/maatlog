@@ -323,7 +323,8 @@ class _FakeEnv:
 
 
 def _empty_domain() -> MaatlogDomain:
-    return MaatlogDomain(_FakeEnv())  # type: ignore[arg-type]
+    # ドメインのテストでは Sphinx の環境全体は不要で、domaindata だけあればよい。
+    return MaatlogDomain(_FakeEnv())  # ty: ignore[invalid-argument-type]
 
 
 def _post(

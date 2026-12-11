@@ -247,7 +247,7 @@ def serialize_atom(feed: AtomFeed) -> bytes:
         content_el.set("type", "html")
         content_el.text = entry.content_html
 
-    return tostring(root, encoding="utf-8", xml_declaration=True)
+    return cast(bytes, tostring(root, encoding="utf-8", xml_declaration=True))
 
 
 def _tag(local: str) -> str:

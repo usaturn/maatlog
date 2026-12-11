@@ -11,7 +11,7 @@ from typing import Any, Final, Never, cast
 from jinja2 import Environment, TemplateNotFound
 from jinja2 import nodes as jinja_nodes
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
-from pygments.styles import get_style_by_name  # pyright: ignore[reportUnknownVariableType]
+from pygments.styles import get_style_by_name
 from pygments.util import ClassNotFound
 from sphinx.application import Sphinx
 
@@ -477,7 +477,8 @@ def collect_template_block_names(environment: Environment, template_name: str) -
             continue
         seen.add(name)
         try:
-            source, filename, _uptodate = environment.loader.get_source(environment, name)  # type: ignore[union-attr]
+            # This helper requires a loader, as configured by Sphinx's default template bridge.
+            source, filename, _uptodate = environment.loader.get_source(environment, name)  # ty: ignore[missing-union-attribute]
         except TemplateNotFound:
             continue
         ast = environment.parse(source, name, filename)

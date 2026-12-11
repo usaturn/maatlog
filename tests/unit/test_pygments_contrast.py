@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, cast
 
 import pytest
-from pygments.styles import get_style_by_name  # pyright: ignore[reportUnknownVariableType]
+from pygments.styles import get_style_by_name
 
 THEMES_ROOT = Path(__file__).resolve().parents[2] / "src" / "maatlog" / "themes"
 BASE_STATIC = THEMES_ROOT / "maatlog-base" / "static"
@@ -57,7 +57,7 @@ def _relative_luminance(colour: str) -> float:
         digits = "".join(digit * 2 for digit in digits)
     channels = [int(digits[index : index + 2], 16) / 255 for index in (0, 2, 4)]
     linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
-    return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+    return cast(float, 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2])
 
 
 def contrast_ratio(foreground: str, background: str) -> float:

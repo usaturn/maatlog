@@ -155,7 +155,7 @@ def shared_cache_build_worker(
     os.environ["SOURCE_DATE_EPOCH"] = _SOURCE_DATE_EPOCH
     warning_stream = StringIO()
     result: dict[str, object] = {"pid": os.getpid(), "built": False}
-    real_encode = cast(Any, backend._encode_variant)  # pyright: ignore[reportPrivateUsage]
+    real_encode = cast(Any, backend._encode_variant)
     rendezvoused = False
 
     def observed_encode(source_bytes: bytes, request: Any, encoder: Any, target: Path) -> None:

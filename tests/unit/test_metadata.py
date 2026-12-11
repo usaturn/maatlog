@@ -15,7 +15,8 @@ def test_internal_adapter_values_are_frozen_pydantic_models() -> None:
     raw = RawMetadataValue(value=True, source="post.md", line=2, adapter=MetadataAdapter.MYST)
 
     with pytest.raises(ValidationError, match="Instance is frozen"):
-        raw.line = 3
+        # Deliberately assign to a frozen field to check runtime validation.
+        raw.line = 3  # ty: ignore[invalid-assignment]
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
         RawMetadataValue.model_validate(
             {"value": True, "source": "post.md", "line": 2, "adapter": "myst", "extra": True}

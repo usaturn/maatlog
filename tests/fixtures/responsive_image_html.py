@@ -7,6 +7,7 @@ Uses Sphinx's own template loader/filters so the tests exercise the real
 from __future__ import annotations
 
 from html.parser import HTMLParser
+from typing import cast
 
 from sphinx.application import Sphinx
 
@@ -30,7 +31,7 @@ def render_component(app: Sphinx, image: object, **values: object) -> str:
         high=False,
     )
     context.update(values)
-    return app.builder.templates.render_string(SOURCE, context)  # type: ignore[no-any-return, attr-defined]
+    return cast(str, app.builder.templates.render_string(SOURCE, context))
 
 
 def img_attrs(html: str) -> list[dict[str, str]]:

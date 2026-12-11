@@ -105,7 +105,8 @@ def responsive_manifest(env: BuildEnvironment) -> ResponsiveImageManifest:
     stored = env.__dict__.get(_MANIFEST_ATTR)
     if isinstance(stored, dict):
         return MappingProxyType(cast(dict[str, ResponsiveImageEntry], stored))
-    return {}
+    empty: dict[str, ResponsiveImageEntry] = {}
+    return empty
 
 
 def publish_responsive_images(app: Sphinx, builder: Builder) -> None:

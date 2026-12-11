@@ -30,10 +30,10 @@ from maatlog.taxonomy import DomainIndex
 from maatlog.theme_api import CORE_THEME_API, ThemeApiVersion, parse_and_validate_manifest
 
 # Unit raisers call the same private raise helpers production uses (not re-implemented).
-_stage_all_xml = feeds_mod._stage_all_xml  # pyright: ignore[reportPrivateUsage]
-_StagedFeed = feeds_mod._StagedFeed  # pyright: ignore[reportPrivateUsage]
-_validate_all_xml = feeds_mod._validate_all_xml  # pyright: ignore[reportPrivateUsage]
-_validate_stylesheet = theme_api_mod._validate_stylesheet  # pyright: ignore[reportPrivateUsage]
+_stage_all_xml = feeds_mod._stage_all_xml
+_StagedFeed = feeds_mod._StagedFeed
+_validate_all_xml = feeds_mod._validate_all_xml
+_validate_stylesheet = theme_api_mod._validate_stylesheet
 
 _THEME_FIXTURE_EXTENSIONS = ("fixtures.maatlog_theme_fixtures",)
 _THEME_FIXTURE_PREFIX = "import fixtures.maatlog_theme_fixtures  # noqa: F401\n"
@@ -523,8 +523,10 @@ def _unit_post(*, slug: str, docname: str = "post") -> Post:
 
 
 def _raise_domain_merge_conflict() -> MaatlogBuildError:
-    domain = MaatlogDomain(_FakeEnv())  # type: ignore[arg-type]
-    worker = MaatlogDomain(_FakeEnv())  # type: ignore[arg-type]
+    # The merge test only needs the parent environment's domaindata.
+    domain = MaatlogDomain(_FakeEnv())  # ty: ignore[invalid-argument-type]
+    # The worker likewise only needs its own domaindata.
+    worker = MaatlogDomain(_FakeEnv())  # ty: ignore[invalid-argument-type]
     domain.note_post(_unit_post(slug="one"))
     worker.note_post(_unit_post(slug="two"))
     with pytest.raises(MaatlogBuildError) as caught:
@@ -603,7 +605,8 @@ def _raise_feed_render_failed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setattr(html_metadata_mod, "discovery_feeds_enabled", always_true)
     monkeypatch.setattr(feeds_mod, "project_feeds", fail_project_feeds)
     with pytest.raises(MaatlogBuildError) as caught:
-        write_feeds_after_success(app, None)  # type: ignore[arg-type]
+        # A minimal app double suffices because feed projection is patched to fail.
+        write_feeds_after_success(app, None)  # ty: ignore[invalid-argument-type]
     return caught.value
 
 

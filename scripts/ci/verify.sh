@@ -198,7 +198,9 @@ fi
 run_python_static_checks() {
   uv run --no-sync ruff check "${quality_targets[@]}"
   uv run --no-sync ruff format --check "${quality_targets[@]}"
-  uv run --no-sync pyright "${quality_targets[@]}"
+  # ty reads its targets from [tool.ty.src].include in pyproject.toml, so the
+  # command and the standalone invocation share one definition of the scope.
+  uv run --no-sync ty check
 }
 
 # `full` and `static` additionally run the frontend checks. `npm ci` must

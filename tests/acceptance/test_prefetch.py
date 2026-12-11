@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, cast
 
 import pytest
 from acceptance.server import serve_directory
@@ -89,17 +89,19 @@ def build_paginated_site(site: AcceptanceSite) -> AcceptanceBuildResult:
 
 
 def prefetch_hrefs(page: Page) -> list[str]:
-    return page.evaluate("() => [...document.querySelectorAll('link[rel=\"prefetch\"]')].map((link) => link.href)")
+    hrefs = page.evaluate("() => [...document.querySelectorAll('link[rel=\"prefetch\"]')].map((link) => link.href)")
+    return cast(list[str], hrefs)
 
 
 def absolute_href(page: Page, selector: str) -> str | None:
-    return page.evaluate(
+    href = page.evaluate(
         """(sel) => {
           const el = document.querySelector(sel);
           return el instanceof HTMLAnchorElement ? el.href : null;
         }""",
         selector,
     )
+    return cast(str | None, href)
 
 
 def wait_for_prefetch(page: Page, href: str, *, timeout: float = 5000) -> None:

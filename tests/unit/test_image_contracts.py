@@ -147,7 +147,7 @@ def key(**overrides: object) -> str:
         "backend": BACKEND,
     }
     arguments.update(overrides)
-    return compute_variant_key(**arguments)  # type: ignore[arg-type]
+    return compute_variant_key(**arguments)
 
 
 def test_content_hash_is_sha256_of_file_bytes(tmp_path: Path) -> None:
@@ -421,7 +421,8 @@ def test_variant_request_is_a_frozen_record(tmp_path: Path) -> None:
         cache_root=tmp_path / "cache",
     )
     with pytest.raises(AttributeError):
-        request.width = 960  # type: ignore[misc]
+        # Deliberately assign to a frozen field to check runtime rejection.
+        request.width = 960  # ty: ignore[invalid-assignment]
 
 
 def test_generator_protocol_is_runtime_checkable() -> None:
@@ -544,6 +545,7 @@ class _Builder:
         (False, _Builder("text", "text"), False),
     ],
 )
-def test_responsive_images_enabled(enabled: bool, builder: object, expected: bool) -> None:
+def test_responsive_images_enabled(enabled: bool, builder: _Builder, expected: bool) -> None:
     config = MaatlogConfig.from_values({"maatlog_responsive_images": enabled})
-    assert responsive_images_enabled(config, builder) is expected  # type: ignore[arg-type]
+    # The test double supplies only the builder name and format used by this check.
+    assert responsive_images_enabled(config, builder) is expected  # ty: ignore[invalid-argument-type]

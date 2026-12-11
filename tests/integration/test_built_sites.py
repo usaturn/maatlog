@@ -34,7 +34,7 @@ def _key(**changes: object) -> SiteKey:
         "project_root": Path("/site-project"),
     }
     values.update(changes)
-    return SiteKey(**values)  # type: ignore[arg-type]
+    return SiteKey(**values)
 
 
 def test_site_key_normalizes_equivalent_config() -> None:

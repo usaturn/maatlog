@@ -7,7 +7,7 @@ from typing import cast
 
 from sphinx.application import Sphinx
 
-from maatlog.extension import _register_template_filters  # pyright: ignore[reportPrivateUsage]
+from maatlog.extension import _register_template_filters
 
 
 class _DummyTemplates:

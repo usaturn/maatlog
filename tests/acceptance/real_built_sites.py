@@ -19,7 +19,7 @@ from typing import Final
 
 import pytest
 from acceptance.built_sites import BuildSite, BuiltSite, BuiltSites, SiteKey
-from fixtures.responsive_real_build import _SOURCE_DATE_EPOCH, create_project  # pyright: ignore[reportPrivateUsage]
+from fixtures.responsive_real_build import _SOURCE_DATE_EPOCH, create_project
 from fixtures.responsive_real_project import project_config, project_files
 
 #: Third-party theme image-policy override (verbatim from the geometry fixture).

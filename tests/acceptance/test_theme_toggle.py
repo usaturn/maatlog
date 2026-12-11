@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, cast
 
 import pytest
 from playwright.sync_api import Browser, Page, sync_playwright
@@ -20,7 +20,7 @@ CODE_PAGE = "guide.html"
 
 def _effective_theme(page: Page) -> str:
     """<html> に data-theme が無ければ OS 設定が実効テーマ。"""
-    return page.evaluate(
+    theme = page.evaluate(
         """
         () => {
           const attribute = document.documentElement.dataset.theme;
@@ -31,10 +31,11 @@ def _effective_theme(page: Page) -> str:
         }
         """
     )
+    return cast(str, theme)
 
 
 def _background(page: Page) -> str:
-    return page.evaluate("() => getComputedStyle(document.body).backgroundColor")
+    return cast(str, page.evaluate("() => getComputedStyle(document.body).backgroundColor"))
 
 
 @pytest.mark.browser
@@ -159,7 +160,7 @@ def test_without_javascript_the_os_setting_still_governs(site: AcceptanceSite) -
 
 def _code_colours(page: Page) -> dict[str, str]:
     """Computed colours of the highlighted block, straight from Pygments."""
-    return page.evaluate(
+    colours = page.evaluate(
         """
         () => {
           const pre = document.querySelector(".highlight pre");
@@ -173,6 +174,7 @@ def _code_colours(page: Page) -> dict[str, str]:
         }
         """
     )
+    return cast(dict[str, str], colours)
 
 
 @pytest.mark.browser

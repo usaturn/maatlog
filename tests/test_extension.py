@@ -15,7 +15,7 @@ from maatlog.builders import warn_partial_support_once
 from maatlog.config import CONFIG_VALUES, MaatlogConfig, TaxonomyAxis, validate_config
 from maatlog.directives import process_post_list_nodes
 from maatlog.extension import (
-    _initialize_html_metadata,  # pyright: ignore[reportPrivateUsage]
+    _initialize_html_metadata,
     apply_pygments_style,
     collect_archive_pages,
     collect_maattop,
@@ -34,7 +34,7 @@ from maatlog.extension import (
 )
 from maatlog.html_metadata import force_post_docs_outdated_for_feeds, prepare_body_fragment_store
 from maatlog.image_contracts import (
-    _check_responsive_image_backend,  # pyright: ignore[reportPrivateUsage]
+    _check_responsive_image_backend,
 )
 from maatlog.metadata import capture_source, cleanup_sources, collect_post
 from maatlog.responsive_image_build import (

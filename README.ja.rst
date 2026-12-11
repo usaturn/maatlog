@@ -150,11 +150,11 @@ full プロファイルはブラウザを使うアクセシビリティテスト
 によって実行時間だけでなく、検査する範囲が変わります:
 
 ``static``
-    static チェック一式です。``ruff check``、``ruff format --check``、``pyright``、
+    static チェック一式です。``ruff check``、``ruff format --check``、``ty check``、
     および frontend の検査（``npm ci`` と ``npm run check``）を実行します。
 
 ``quick``
-    Python の静的検査（``ruff check``、``ruff format --check``、``pyright``。
+    Python の静的検査（``ruff check``、``ruff format --check``、``ty check``。
     frontend の ``npm`` 系は ``static`` と ``full`` のみ実行）に続けて、
     ブラウザを使わないテスト全てを1回の並列実行で検査します
     （``pytest -n auto --dist loadgroup -m "not browser"``）。配布物のテストも

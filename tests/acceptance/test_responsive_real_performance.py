@@ -781,7 +781,7 @@ def test_lcp_observation(
     write_observations(out, [{"kind": "env", **_env_meta(shared_browser)}, record])
     assert {"layout-shift", "largest-contentful-paint"} <= set(supported)
     assert lcp_seen, url
-    for state in cast(list[dict[str, object]], record["lazy_in_viewport"]):
+    for state in record["lazy_in_viewport"]:
         # The spec'd first-6-eager rule can place lazy grid cards inside wide
         # viewports (T4 ruling); those are recorded, everything else fails.
         assert cast(int, state["grid_index"]) >= 6, state

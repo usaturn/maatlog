@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from conftest import ProjectFactory
+from conftest import HtmlPage, ProjectFactory
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -14,7 +14,7 @@ SIDEBAR_PROJECT = {
 }
 
 
-def _page(make_project: ProjectFactory, theme: str = "maatlog-default"):
+def _page(make_project: ProjectFactory, theme: str = "maatlog-default") -> HtmlPage:
     return make_project(files=SIDEBAR_PROJECT, theme=theme).build().html("about.html")
 
 
