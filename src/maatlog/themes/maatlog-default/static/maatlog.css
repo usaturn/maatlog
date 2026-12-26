@@ -1458,6 +1458,13 @@ img:where(:not([height]), [width][height], [data-maatlog-srcset]) {
   line-height: 1.5;
 }
 
+/* セル内の figure はブラウザ既定の左右 40px の余白をなくす。狭い列では余白だけで
+   幅を使い切り、画像の幅が 0 になる。:where() で詳細度を上げず、サイトの CSS に
+   よる figure.align-* などの位置の指定を優先する。 */
+:where(.maatlog-layout-main table.docutils :is(th, td)) > figure {
+  margin-inline: 0;
+}
+
 .maatlog-layout-main blockquote {
   margin: var(--maatlog-space-lg, 2rem) 0;
   padding: var(--maatlog-space-md, 1rem) var(--maatlog-space-lg, 2rem);
