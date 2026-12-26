@@ -136,7 +136,8 @@
   {%- endblock maatlog_post_body -%}
 
   {%- block maatlog_post_navigation -%}
-  <nav class="maatlog-post-navigation" aria-label="Post navigation">
+  {# Sphinx の Search.htmlToText は .headerlink を抜粋から除外する。 #}
+  <nav class="maatlog-post-navigation headerlink" aria-label="Post navigation">
     {%- if maatlog.navigation.older_post -%}
     <a class="maatlog-nav-older" href="{{ maatlog.navigation.older_post.page_url|e }}">
       ← {{ maatlog.navigation.older_post.title|e }}

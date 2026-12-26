@@ -302,6 +302,12 @@ section.maatlog-profile {
   margin-top: var(--maatlog-space-sm, 0.5rem);
 }
 
+ul.search .context .highlighted {
+  background-color: var(--maatlog-badge-background);
+  color: var(--maatlog-badge-text);
+  font-weight: 700;
+}
+
 .maatlog-post-meta {
   display: flex;
   flex-direction: column;
